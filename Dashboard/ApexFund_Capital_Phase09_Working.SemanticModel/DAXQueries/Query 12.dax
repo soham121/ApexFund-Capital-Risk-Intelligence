@@ -1,0 +1,49 @@
+EVALUATE
+SUMMARIZECOLUMNS(
+    Reward_Cycles[Cycle_Type],
+    Reward_Cycles[Eligibility_Result],
+    Reward_Cycles[Reward_Status],
+
+    "Cycle_Count",
+        COUNTROWS(Reward_Cycles),
+
+    "Affected_Accounts",
+        DISTINCTCOUNT(Reward_Cycles[Account_ID]),
+
+    "Legacy_Window_PnL",
+        SUM(Reward_Cycles[Closed_Net_PnL_Window]),
+
+    "Modelled_Window_PnL",
+        SUM(Reward_Cycles[v5_Window_Net_PnL]),
+
+    "Legacy_News_Deduction",
+        SUM(Reward_Cycles[News_Deduction_Amount]),
+
+    "Gross_Eligible_Profit",
+        SUM(Reward_Cycles[Gross_Eligible_Profit]),
+
+    "Trader_Reward",
+        SUM(Reward_Cycles[Trader_Reward]),
+
+    "Firm_Share",
+        SUM(Reward_Cycles[Firm_Share]),
+
+    "Min_Trader_Split",
+        MIN(Reward_Cycles[Trader_Split]),
+
+    "Max_Trader_Split",
+        MAX(Reward_Cycles[Trader_Split]),
+
+    "Average_Consistency",
+        AVERAGE(Reward_Cycles[v5_Consistency_Pct]),
+
+    "Average_Profitable_Days",
+        AVERAGE(Reward_Cycles[v5_Profitable_Days]),
+
+    "Request_Count",
+        COUNT(Reward_Cycles[Request_Date])
+)
+ORDER BY
+    Reward_Cycles[Cycle_Type],
+    Reward_Cycles[Eligibility_Result],
+    Reward_Cycles[Reward_Status]

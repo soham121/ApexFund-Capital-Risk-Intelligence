@@ -1,0 +1,85 @@
+DEFINE
+
+MEASURE '_Measures'[Active Account Rate] =
+    DIVIDE(
+        [Active Accounts],
+        [Total Accounts]
+    )
+
+MEASURE '_Measures'[Active Master Account Rate] =
+    DIVIDE(
+        [Active Master Accounts],
+        [Master Accounts]
+    )
+
+MEASURE '_Measures'[News Deduction Impact Rate] =
+    DIVIDE(
+        [News Deduction],
+        ABS([Realized Net P&L])
+    )
+
+MEASURE '_Measures'[Dynamic Reporting Period] =
+    VAR EndDate = [Reporting As Of Date]
+    VAR StartDate = MIN(Dim_Date[Date])
+    RETURN
+        IF(
+            ISBLANK(EndDate),
+            "No reporting data",
+            FORMAT(StartDate, "dd MMM yyyy")
+                & " - "
+                & FORMAT(EndDate, "dd MMM yyyy")
+        )
+
+MEASURE '_Measures'[Profitability Status] =
+    VAR CurrentPnL = [Realized Net P&L]
+    RETURN
+        SWITCH(
+            TRUE(),
+            ISBLANK(CurrentPnL), "NO DATA",
+            CurrentPnL > 0, "PROFITABLE",
+            CurrentPnL < 0, "LOSS-MAKING",
+            "BREAK-EVEN"
+        )
+
+MEASURE '_Measures'[Monthly Performance Direction] =
+    VAR Growth = [Net P&L MoM Change]
+    RETURN
+        SWITCH(
+            TRUE(),
+            ISBLANK(Growth), "NO COMPARISON",
+            Growth > 0, "IMPROVING",
+            Growth < 0, "DECLINING",
+            "STABLE"
+        )
+
+EVALUATE
+UNION(
+    ROW(
+        "Measure", "95 - Active Account Rate",
+        "Actual",
+        FORMAT([Active Account Rate], "0.00%")
+    ),
+    ROW(
+        "Measure", "96 - Active Master Account Rate",
+        "Actual",
+        FORMAT([Active Master Account Rate], "0.00%")
+    ),
+    ROW(
+        "Measure", "97 - News Deduction Impact Rate",
+        "Actual",
+        FORMAT([News Deduction Impact Rate], "0.00%")
+    ),
+    ROW(
+        "Measure", "98 - Dynamic Reporting Period",
+        "Actual", [Dynamic Reporting Period]
+    ),
+    ROW(
+        "Measure", "99 - Profitability Status",
+        "Actual", [Profitability Status]
+    ),
+    ROW(
+        "Measure", "100 - Monthly Performance Direction",
+        "Actual", [Monthly Performance Direction]
+    )
+)
+ORDER BY [Measure]

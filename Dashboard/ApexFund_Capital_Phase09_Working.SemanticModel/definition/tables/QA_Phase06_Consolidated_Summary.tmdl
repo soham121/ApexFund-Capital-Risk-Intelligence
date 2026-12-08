@@ -1,0 +1,288 @@
+table QA_Phase06_Consolidated_Summary
+	lineageTag: dacb17ee-fdeb-4524-ab35-6bc850e0aebd
+
+	column QA_Check
+		dataType: string
+		lineageTag: 7a35e9c1-d523-4db5-ba45-fe1604a5bcd5
+		summarizeBy: none
+		sourceColumn: QA_Check
+
+		annotation SummarizationSetBy = Automatic
+
+	column Expected_Rows
+		dataType: int64
+		formatString: 0
+		lineageTag: 82e25b6d-b7f9-455e-bba9-449280fbc494
+		summarizeBy: sum
+		sourceColumn: Expected_Rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column Actual_Rows
+		dataType: int64
+		formatString: 0
+		lineageTag: 095ba906-ba06-46c6-a2ed-be50c74267f1
+		summarizeBy: sum
+		sourceColumn: Actual_Rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column PASS
+		dataType: int64
+		formatString: 0
+		lineageTag: b3824422-42e5-4b87-8ac0-96e1f5c9d992
+		summarizeBy: sum
+		sourceColumn: PASS
+
+		annotation SummarizationSetBy = Automatic
+
+	column REVIEW
+		dataType: int64
+		formatString: 0
+		lineageTag: af4e07ac-ed94-4f53-87bd-57548b70274c
+		summarizeBy: sum
+		sourceColumn: REVIEW
+
+		annotation SummarizationSetBy = Automatic
+
+	column FAIL
+		dataType: int64
+		formatString: 0
+		lineageTag: 8057c591-28d6-465d-bbd9-32b955144b36
+		summarizeBy: sum
+		sourceColumn: FAIL
+
+		annotation SummarizationSetBy = Automatic
+
+	column NOT_APPLICABLE
+		dataType: int64
+		formatString: 0
+		lineageTag: 9f3a7cb3-940d-4810-a35d-edcf1d605790
+		summarizeBy: sum
+		sourceColumn: NOT_APPLICABLE
+
+		annotation SummarizationSetBy = Automatic
+
+	column Other_Status
+		dataType: int64
+		formatString: 0
+		lineageTag: 3e22903e-ac17-429f-acbf-dc87189e6fe9
+		summarizeBy: sum
+		sourceColumn: Other_Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column Status_Column
+		dataType: string
+		lineageTag: a957b9c7-4282-475c-8a64-e7d9b79983df
+		summarizeBy: none
+		sourceColumn: Status_Column
+
+		annotation SummarizationSetBy = Automatic
+
+	column Available_Status_Columns
+		dataType: string
+		lineageTag: 12de7d8e-5b42-408a-92e6-fb9f15210d96
+		summarizeBy: none
+		sourceColumn: Available_Status_Columns
+
+		annotation SummarizationSetBy = Automatic
+
+	column Overall_QA_Status
+		dataType: string
+		lineageTag: 4f006447-10a7-4966-8849-404d047dc3a0
+		summarizeBy: none
+		sourceColumn: Overall_QA_Status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition QA_Phase06_Consolidated_Summary = m
+		mode: import
+		source =
+				let
+				    AuditChecks = {
+				        [
+				            Check = "Trade Timestamp Consistency",
+				            Data = QA_Trade_Timestamp_Validation,
+				            StatusColumn = "QA_Trade_Timestamp_Status",
+				            Expected = 20647
+				        ],
+				        [
+				            Check = "News Deduction Reconciliation",
+				            Data = QA_News_Deduction_Reconciliation,
+				            StatusColumn = "QA_News_Reconciliation_Status",
+				            Expected = 797
+				        ],
+				        [
+				            Check = "Reward Window PnL",
+				            Data = QA_Reward_Deduction_Reconciliation,
+				            StatusColumn = "QA_Reward_Window_PnL_Status",
+				            Expected = 500
+				        ],
+				        [
+				            Check = "Reward Deduction Reconciliation",
+				            Data = QA_Reward_Deduction_Reconciliation,
+				            StatusColumn = "QA_Reward_Reconciliation_Status",
+				            Expected = 500
+				        ],
+				        [
+				            Check = "Account Snapshot Timezone",
+				            Data = QA_Snapshot_Timezone_Validation,
+				            StatusColumn = "QA_Snapshot_Timezone_Status",
+				            Expected = 38504
+				        ],
+				        [
+				            Check = "Breach Snapshot Link",
+				            Data = QA_Breach_Snapshot_Link_Validation,
+				            StatusColumn = "QA_Breach_Snapshot_Final_Status",
+				            Expected = 997
+				        ],
+				        [
+				            Check = "News Deduction Arithmetic",
+				            Data = QA_News_Deduction_Arithmetic,
+				            StatusColumn = "QA_News_Arithmetic_Final_Status",
+				            Expected = 20647
+				        ],
+				        [
+				            Check = "News Event Integrity",
+				            Data = QA_News_Event_Integrity_Validation,
+				            StatusColumn = "QA_News_Event_Final_Status",
+				            Expected = 52
+				        ],
+				        [
+				            Check = "Account Chronology",
+				            Data = QA_Promotion_Breach_History,
+				            StatusColumn = "QA_Account_Chronology_Status",
+				            Expected = 100
+				        ],
+				        [
+				            Check = "Promotion Breach History",
+				            Data = QA_Promotion_Breach_History,
+				            StatusColumn = "QA_Promotion_Breach_History_Status",
+				            Expected = 100
+				        ]
+				    },
+				
+				    AuditFunction = (Item as record) as record =>
+				        let
+				            T = Item[Data],
+				
+				            ActualRows = Table.RowCount(T),
+				
+				            ColumnNames = Table.ColumnNames(T),
+				
+				            RequestedColumn = Item[StatusColumn],
+				
+				            Candidates = List.Select(
+				                ColumnNames,
+				                each Text.StartsWith(_, "QA_")
+				                    and Text.EndsWith(_, "_Status")
+				            ),
+				
+				            StatusColumn =
+				                if RequestedColumn <> null
+				                    and List.Contains(
+				                        ColumnNames,
+				                        RequestedColumn
+				                    ) then
+				                    RequestedColumn
+				                else
+				                    null,
+				
+				            StatusAvailable = StatusColumn <> null,
+				
+				            StatusValues =
+				                if StatusAvailable then
+				                    List.Buffer(
+				                        Table.Column(T, StatusColumn)
+				                    )
+				                else
+				                    {},
+				
+				            CountStatus = (S as text) =>
+				                if StatusAvailable then
+				                    List.Count(
+				                        List.Select(
+				                            StatusValues,
+				                            each _ = S
+				                        )
+				                    )
+				                else
+				                    null,
+				
+				            PassCount = CountStatus("PASS"),
+				            ReviewCount = CountStatus("REVIEW"),
+				            FailCount = CountStatus("FAIL"),
+				            NACount = CountStatus("NOT_APPLICABLE"),
+				
+				            OtherCount =
+				                if StatusAvailable then
+				                    ActualRows
+				                    - PassCount
+				                    - ReviewCount
+				                    - FailCount
+				                    - NACount
+				                else
+				                    null,
+				
+				            AuditStatus =
+				                if ActualRows <> Item[Expected] then
+				                    "FAIL"
+				                else if not StatusAvailable then
+				                    "COLUMN_VERIFICATION_REQUIRED"
+				                else if FailCount > 0 then
+				                    "FAIL"
+				                else if OtherCount > 0 then
+				                    "REVIEW"
+				                else if ReviewCount > 0 then
+				                    "PASS_WITH_REVIEW"
+				                else
+				                    "PASS"
+				
+				        in
+				            [
+				                QA_Check = Item[Check],
+				                Expected_Rows = Item[Expected],
+				                Actual_Rows = ActualRows,
+				                PASS = PassCount,
+				                REVIEW = ReviewCount,
+				                FAIL = FailCount,
+				                NOT_APPLICABLE = NACount,
+				                Other_Status = OtherCount,
+				                Status_Column = StatusColumn,
+				                Available_Status_Columns =
+				                    Text.Combine(Candidates, ", "),
+				                Overall_QA_Status = AuditStatus
+				            ],
+				
+				    Results = List.Transform(
+				        AuditChecks,
+				        each AuditFunction(_)
+				    ),
+				
+				    Summary = Table.FromRecords(Results),
+				
+				    Typed = Table.TransformColumnTypes(
+				        Summary,
+				        {
+				            {"QA_Check", type text},
+				            {"Expected_Rows", Int64.Type},
+				            {"Actual_Rows", Int64.Type},
+				            {"PASS", Int64.Type},
+				            {"REVIEW", Int64.Type},
+				            {"FAIL", Int64.Type},
+				            {"NOT_APPLICABLE", Int64.Type},
+				            {"Other_Status", Int64.Type},
+				            {"Status_Column", type text},
+				            {"Available_Status_Columns", type text},
+				            {"Overall_QA_Status", type text}
+				        }
+				    )
+				
+				in
+				    Typed
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

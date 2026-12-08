@@ -1,0 +1,165 @@
+table Economic_Events
+	lineageTag: e85b1b27-c778-4e98-8007-a980dc23639d
+
+	column Event_ID
+		dataType: string
+		lineageTag: e9098145-add5-4385-afda-00b33c394dd6
+		summarizeBy: none
+		sourceColumn: Event_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Event_Name
+		dataType: string
+		lineageTag: 35f51b50-c973-4724-ba49-c6dc9f687ce9
+		summarizeBy: none
+		sourceColumn: Event_Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Event_Type
+		dataType: string
+		lineageTag: b3bbd3aa-9905-410f-9b48-d907b6ece8d0
+		summarizeBy: none
+		sourceColumn: Event_Type
+
+		annotation SummarizationSetBy = Automatic
+
+	column Currency
+		dataType: string
+		lineageTag: 1cbed0e7-bea3-46ac-a319-2e94b45ce18d
+		summarizeBy: none
+		sourceColumn: Currency
+
+		annotation SummarizationSetBy = Automatic
+
+	column Country
+		dataType: string
+		lineageTag: 7c99eef3-0ccf-42b3-8ef0-fade9a1ec07b
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = Automatic
+
+	column Impact_Level
+		dataType: string
+		lineageTag: e84be85d-0b42-4d69-bd08-751873ed68e5
+		summarizeBy: none
+		sourceColumn: Impact_Level
+
+		annotation SummarizationSetBy = Automatic
+
+	column Event_Start_UTC
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 50536a28-6eee-48f3-bda6-5c963491cc64
+		summarizeBy: none
+		sourceColumn: Event_Start_UTC
+
+		annotation SummarizationSetBy = Automatic
+
+	column Event_End_UTC
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 57d70531-aa58-41f0-b5e7-2924d644b248
+		summarizeBy: none
+		sourceColumn: Event_End_UTC
+
+		annotation SummarizationSetBy = Automatic
+
+	column Restricted_Flag
+		dataType: string
+		lineageTag: 51bf5c14-c1c4-4c8c-85f7-57fa3038301c
+		summarizeBy: none
+		sourceColumn: Restricted_Flag
+
+		annotation SummarizationSetBy = Automatic
+
+	column Unit
+		dataType: string
+		lineageTag: da722086-d432-47e3-9c9d-a0bc08dad710
+		summarizeBy: none
+		sourceColumn: Unit
+
+		annotation SummarizationSetBy = Automatic
+
+	column Previous
+		dataType: double
+		lineageTag: 635f7898-1371-419d-8554-1f4758de0712
+		summarizeBy: sum
+		sourceColumn: Previous
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Forecast
+		dataType: double
+		lineageTag: c3cb5367-4c00-4aea-83f4-e84985adeb0d
+		summarizeBy: sum
+		sourceColumn: Forecast
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Actual
+		dataType: double
+		lineageTag: a4da2504-c141-4a5e-883d-28bfbcbed574
+		summarizeBy: sum
+		sourceColumn: Actual
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Source_Calendar
+		dataType: string
+		lineageTag: 200cd65b-f9b2-459d-a190-b3a159e54c10
+		summarizeBy: none
+		sourceColumn: Source_Calendar
+
+		annotation SummarizationSetBy = Automatic
+
+	column Data_Origin
+		dataType: string
+		lineageTag: 224005a7-4287-449e-b6b4-9dcfe4a193cf
+		summarizeBy: none
+		sourceColumn: Data_Origin
+
+		annotation SummarizationSetBy = Automatic
+
+	column Evidence_Label
+		dataType: string
+		lineageTag: ddb9132b-be1a-46d0-836d-273f8104e73b
+		summarizeBy: none
+		sourceColumn: Evidence_Label
+
+		annotation SummarizationSetBy = Automatic
+
+	column QA_DateTime_check
+		dataType: string
+		lineageTag: d01e0548-3afd-4806-90f5-28964784fc18
+		summarizeBy: none
+		sourceColumn: QA_DateTime_check
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Economic_Events = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\ApexFundPortfolio\Dataset\ApexFund_Synthetic_Dataset_v6_Corrected.xlsx"), null, true),
+				    Economic_Events_Sheet = Source{[Item="Economic_Events",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Economic_Events_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Event_ID", type text}, {"Event_Name", type text}, {"Event_Type", type text}, {"Currency", type text}, {"Country", type text}, {"Impact_Level", type text}, {"Event_Start_UTC", type datetime}, {"Event_End_UTC", type datetime}, {"Restricted_Flag", type text}, {"Unit", type text}, {"Previous", type number}, {"Forecast", type number}, {"Actual", type number}, {"Source_Calendar", type text}, {"Data_Origin", type text}, {"Evidence_Label", type text}}),
+				    #"Added Custom" = Table.AddColumn(#"Changed Type", "QA_DteTime_check", each if [Event_End_UTC] < [Event_Start_UTC] then "FAIL" else "PASS"),
+				    #"Changed Type1" = Table.TransformColumnTypes(#"Added Custom",{{"QA_DteTime_check", type text}}),
+				    #"Renamed Columns" = Table.RenameColumns(#"Changed Type1",{{"QA_DteTime_check", "QA_DateTime_check"}})
+				in
+				    #"Renamed Columns"
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+

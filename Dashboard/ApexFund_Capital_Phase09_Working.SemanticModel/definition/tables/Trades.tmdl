@@ -1,0 +1,368 @@
+table Trades
+	lineageTag: 8c0a76c2-0f23-4cd4-b910-7107d2ff06da
+
+	column Trade_ID
+		dataType: string
+		lineageTag: 9f8b1253-d722-4e22-b349-1f6d1aae303c
+		summarizeBy: none
+		sourceColumn: Trade_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Account_ID
+		dataType: string
+		lineageTag: 6dd11ff0-d72d-419d-bda2-bf8f47c7d26f
+		summarizeBy: none
+		sourceColumn: Account_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trade_Idea_ID
+		dataType: string
+		lineageTag: 72c21d1f-8383-48b3-9963-f24d01ab453c
+		summarizeBy: none
+		sourceColumn: Trade_Idea_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Instrument
+		dataType: string
+		lineageTag: 4c75b7ae-fcc1-473e-9b4d-94f32e439b3f
+		summarizeBy: none
+		sourceColumn: Instrument
+
+		annotation SummarizationSetBy = Automatic
+
+	column Direction
+		dataType: string
+		lineageTag: 317011b0-2fc5-4455-9bbd-522a32a7253a
+		summarizeBy: none
+		sourceColumn: Direction
+
+		annotation SummarizationSetBy = Automatic
+
+	column Open_Time
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 0e76165c-f595-4eb3-95e3-6f45bf7ecbad
+		summarizeBy: none
+		sourceColumn: Open_Time
+
+		annotation SummarizationSetBy = Automatic
+
+	column Close_Time
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: dc808ace-54f4-44d4-84c7-0c527c287b73
+		summarizeBy: none
+		sourceColumn: Close_Time
+
+		annotation SummarizationSetBy = Automatic
+
+	column Open_Price
+		dataType: double
+		lineageTag: 6504d3ad-8f32-45f0-b642-9acf91ab518e
+		summarizeBy: sum
+		sourceColumn: Open_Price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Close_Price
+		dataType: double
+		lineageTag: 93d14c57-51e9-420c-8dde-a81d5323dd42
+		summarizeBy: sum
+		sourceColumn: Close_Price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Volume
+		dataType: double
+		lineageTag: 4f202f7a-bb9b-45d7-9d21-14f0b866c29a
+		summarizeBy: sum
+		sourceColumn: Volume
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Gross_PnL
+		dataType: double
+		lineageTag: c5d2d58c-8872-4317-aa82-1ed5d11e919d
+		summarizeBy: sum
+		sourceColumn: Gross_PnL
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Commission
+		dataType: double
+		lineageTag: 89e7e0a2-974c-4fe3-b27d-40c02395e0ba
+		summarizeBy: sum
+		sourceColumn: Commission
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Swap
+		dataType: double
+		lineageTag: b1c67759-cfa6-4552-9fdb-2116c11ae433
+		summarizeBy: sum
+		sourceColumn: Swap
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Net_PnL
+		dataType: double
+		lineageTag: 139032f0-f131-4ad3-bd0a-e096b9854055
+		summarizeBy: sum
+		sourceColumn: Net_PnL
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Trade_Status
+		dataType: string
+		lineageTag: f33305a2-e703-4e90-830f-c60fe382a2ba
+		summarizeBy: none
+		sourceColumn: Trade_Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column Order_Type
+		dataType: string
+		lineageTag: 22243b22-fb3d-4013-aad0-9b80f49021eb
+		summarizeBy: none
+		sourceColumn: Order_Type
+
+		annotation SummarizationSetBy = Automatic
+
+	column Holding_Seconds
+		dataType: int64
+		formatString: 0
+		lineageTag: bc094e9b-8e0e-47db-b11b-270cd20f8159
+		summarizeBy: sum
+		sourceColumn: Holding_Seconds
+
+		annotation SummarizationSetBy = Automatic
+
+	column Overnight_Flag
+		dataType: string
+		lineageTag: 0a63cff8-edc9-41d1-ad05-f81d1fc8baa6
+		summarizeBy: none
+		sourceColumn: Overnight_Flag
+
+		annotation SummarizationSetBy = Automatic
+
+	column Close_Reason
+		dataType: string
+		lineageTag: 33420ca3-fd6d-4132-a986-146794ee195d
+		summarizeBy: none
+		sourceColumn: Close_Reason
+
+		annotation SummarizationSetBy = Automatic
+
+	column News_Event_ID
+		dataType: string
+		lineageTag: 0936b806-01bc-4197-98c9-0898bd12c65f
+		summarizeBy: none
+		sourceColumn: News_Event_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column News_Touch
+		dataType: string
+		lineageTag: 3fd3219a-7104-4b92-8e86-c5276d318015
+		summarizeBy: none
+		sourceColumn: News_Touch
+
+		annotation SummarizationSetBy = Automatic
+
+	column News_5H_Exception
+		dataType: string
+		lineageTag: e037a1f4-e50f-4704-84f9-3309b6b3db45
+		summarizeBy: none
+		sourceColumn: News_5H_Exception
+
+		annotation SummarizationSetBy = Automatic
+
+	column Master_News_Violation
+		dataType: string
+		lineageTag: 3309fa8f-388e-45bf-9824-b86428ecfbd3
+		summarizeBy: none
+		sourceColumn: Master_News_Violation
+
+		annotation SummarizationSetBy = Automatic
+
+	column Strategy_Flag
+		dataType: string
+		lineageTag: d220684f-418a-40fa-b423-e59e417e85d0
+		summarizeBy: none
+		sourceColumn: Strategy_Flag
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Commission_Rate
+		dataType: int64
+		formatString: 0
+		lineageTag: 117fa3bc-cede-4ce9-9b86-ae6a5f3abb92
+		summarizeBy: sum
+		sourceColumn: v5_Commission_Rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Commission
+		dataType: double
+		lineageTag: 0c3a871e-fccc-4ad7-b7f1-0c2ad99f304d
+		summarizeBy: sum
+		sourceColumn: v5_Commission
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column v5_Net_PnL
+		dataType: double
+		lineageTag: de232b15-e18c-4469-84bc-4f4b708bc4f5
+		summarizeBy: sum
+		sourceColumn: v5_Net_PnL
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column v5_Commission_Basis
+		dataType: string
+		lineageTag: 2fede00d-8d83-43f4-b49d-96839e59a595
+		summarizeBy: none
+		sourceColumn: v5_Commission_Basis
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Close_Day
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 0f529b8f-5815-44e3-b1f7-c1fe8faf91db
+		summarizeBy: none
+		sourceColumn: v5_Close_Day
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Leverage
+		dataType: int64
+		formatString: 0
+		lineageTag: 81116267-3dac-45c8-a3c6-663117531262
+		summarizeBy: sum
+		sourceColumn: v5_Leverage
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Leverage_Basis
+		dataType: string
+		lineageTag: 2d2ba349-a750-43f1-b557-8306c6215e5c
+		summarizeBy: none
+		sourceColumn: v5_Leverage_Basis
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Open_Time_UTC
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 56391e24-a296-4a31-a187-196dc5846156
+		summarizeBy: none
+		sourceColumn: v5_Open_Time_UTC
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Close_Time_UTC
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 61cf0971-f11c-411e-b5de-050997aadaa4
+		summarizeBy: none
+		sourceColumn: v5_Close_Time_UTC
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_News_Event_ID
+		dataType: string
+		lineageTag: 1ea5650f-5f94-409f-a2c3-aba1fd15ec9e
+		summarizeBy: none
+		sourceColumn: v5_News_Event_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_News_Deduction
+		dataType: double
+		formatString: 0
+		lineageTag: c5e46cb5-0cb5-4bc9-a506-1e6207f5e503
+		summarizeBy: sum
+		sourceColumn: v5_News_Deduction
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Order_ID
+		dataType: string
+		lineageTag: cc8274c4-70e5-4b39-ad79-c24a51d17e4a
+		summarizeBy: none
+		sourceColumn: v5_Order_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column EA_Type
+		dataType: string
+		lineageTag: 67adada0-ba2b-4eee-b05e-c1307d270e5e
+		summarizeBy: none
+		sourceColumn: EA_Type
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ownership_Verified
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 7a17335f-04c7-4e78-827d-fcd47d77ddf9
+		summarizeBy: none
+		sourceColumn: Ownership_Verified
+
+		annotation SummarizationSetBy = Automatic
+
+	column Strategy_Violation_Code
+		dataType: string
+		lineageTag: 931306c0-869f-43d0-82b6-0ef8a645fe6d
+		summarizeBy: none
+		sourceColumn: Strategy_Violation_Code
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Closed_Adjustment
+		dataType: double
+		lineageTag: 557e59e4-0a43-4c51-b745-873de4f3abda
+		summarizeBy: sum
+		sourceColumn: v5_Closed_Adjustment
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition Trades = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\ApexFundPortfolio\Dataset\ApexFund_Synthetic_Dataset_v6_Corrected.xlsx"), null, true),
+				    Trades_Sheet = Source{[Item="Trades",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Trades_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Trade_ID", type text}, {"Account_ID", type text}, {"Trade_Idea_ID", type text}, {"Instrument", type text}, {"Direction", type text}, {"Open_Time", type datetime}, {"Close_Time", type datetime}, {"Open_Price", type number}, {"Close_Price", type number}, {"Volume", type number}, {"Gross_PnL", type number}, {"Commission", type number}, {"Swap", type number}, {"Net_PnL", type number}, {"Trade_Status", type text}, {"Order_Type", type text}, {"Holding_Seconds", Int64.Type}, {"Overnight_Flag", type text}, {"Close_Reason", type text}, {"News_Event_ID", type any}, {"News_Touch", type any}, {"News_5H_Exception", type any}, {"Master_News_Violation", type text}, {"Strategy_Flag", type any}, {"v5_Commission_Rate", Int64.Type}, {"v5_Commission", type number}, {"v5_Net_PnL", type number}, {"v5_Commission_Basis", type text}, {"v5_Close_Day", type datetime}, {"v5_Leverage", Int64.Type}, {"v5_Leverage_Basis", type text}, {"v5_Open_Time_UTC", type datetime}, {"v5_Close_Time_UTC", type datetime}, {"v5_News_Event_ID", type any}, {"v5_News_Deduction", type number}, {"v5_Order_ID", type text}, {"EA_Type", type text}, {"Ownership_Verified", type logical}, {"Strategy_Violation_Code", type text}, {"v5_Closed_Adjustment", type number}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

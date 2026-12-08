@@ -1,0 +1,249 @@
+DEFINE
+
+    MEASURE '_Measures'[Phase 1 to Phase 2 Conversion] =
+        VAR SourceIDs =
+            CALCULATETABLE(
+                VALUES(Accounts[Account_ID]),
+                Accounts[Phase] = "Phase 1",
+                REMOVEFILTERS(Accounts[Account_Status])
+            )
+        VAR PromotedIDs =
+            CALCULATETABLE(
+                VALUES(Accounts[Parent_Account_ID]),
+                REMOVEFILTERS(Accounts),
+                Accounts[Phase] = "Phase 2"
+            )
+        RETURN
+            DIVIDE(
+                COUNTROWS(INTERSECT(SourceIDs, PromotedIDs)),
+                COUNTROWS(SourceIDs)
+            )
+
+    MEASURE '_Measures'[Phase 2 to Master Conversion] =
+        VAR SourceIDs =
+            CALCULATETABLE(
+                VALUES(Accounts[Account_ID]),
+                Accounts[Phase] = "Phase 2",
+                REMOVEFILTERS(Accounts[Account_Status])
+            )
+        VAR PromotedIDs =
+            CALCULATETABLE(
+                VALUES(Accounts[Parent_Account_ID]),
+                REMOVEFILTERS(Accounts),
+                Accounts[Phase] = "Master"
+            )
+        RETURN
+            DIVIDE(
+                COUNTROWS(INTERSECT(SourceIDs, PromotedIDs)),
+                COUNTROWS(SourceIDs)
+            )
+
+    MEASURE '_Measures'[Lifecycle Funding Conversion] =
+        VAR SourceIDs =
+            CALCULATETABLE(
+                VALUES(Accounts[Account_ID]),
+                Accounts[Phase] = "Phase 1",
+                REMOVEFILTERS(Accounts[Account_Status])
+            )
+        VAR MasterParentIDs =
+            CALCULATETABLE(
+                VALUES(Accounts[Parent_Account_ID]),
+                REMOVEFILTERS(Accounts),
+                Accounts[Phase] = "Master"
+            )
+        VAR FundedRootIDs =
+            CALCULATETABLE(
+                VALUES(Accounts[Parent_Account_ID]),
+                REMOVEFILTERS(Accounts),
+                Accounts[Phase] = "Phase 2",
+                TREATAS(
+                    MasterParentIDs,
+                    Accounts[Account_ID]
+                )
+            )
+        RETURN
+            DIVIDE(
+                COUNTROWS(INTERSECT(SourceIDs, FundedRootIDs)),
+                COUNTROWS(SourceIDs)
+            )
+
+    MEASURE '_Measures'[Closed Trades] =
+        CALCULATE(
+            [Total Trades],
+            KEEPFILTERS(
+                Trades[Trade_Status] IN {
+                    "CLOSED",
+                    "FORCE_CLOSED_BREACH"
+                }
+            )
+        ) + 0
+
+    MEASURE '_Measures'[Open Trades] =
+        CALCULATE(
+            [Total Trades],
+            REMOVEFILTERS(Dim_Date),
+            KEEPFILTERS(Trades[Trade_Status] = "OPEN")
+        ) + 0
+
+    MEASURE '_Measures'[Winning Trades] =
+        COUNTROWS(
+            FILTER(
+                Trades,
+                Trades[Trade_Status] IN {
+                    "CLOSED",
+                    "FORCE_CLOSED_BREACH"
+                }
+                && NOT ISBLANK(Trades[v5_Net_PnL])
+                && Trades[v5_Net_PnL] > 0
+            )
+        ) + 0
+
+    MEASURE '_Measures'[Losing Trades] =
+        COUNTROWS(
+            FILTER(
+                Trades,
+                Trades[Trade_Status] IN {
+                    "CLOSED",
+                    "FORCE_CLOSED_BREACH"
+                }
+                && Trades[v5_Net_PnL] < 0
+            )
+        ) + 0
+
+    MEASURE '_Measures'[Win Rate] =
+        DIVIDE([Winning Trades], [Closed Trades])
+
+    MEASURE '_Measures'[Average Holding Duration] =
+        DIVIDE(
+            CALCULATE(
+                AVERAGE(Trades[Holding_Seconds]),
+                KEEPFILTERS(
+                    Trades[Trade_Status] IN {
+                        "CLOSED",
+                        "FORCE_CLOSED_BREACH"
+                    }
+                )
+            ),
+            60
+        )
+
+    MEASURE '_Measures'[Realized Net P&L] =
+        CALCULATE(
+            SUM(Trades[v5_Net_PnL]),
+            KEEPFILTERS(
+                Trades[Trade_Status] IN {
+                    "CLOSED",
+                    "FORCE_CLOSED_BREACH"
+                }
+            )
+        )
+
+    MEASURE '_Measures'[Gross Trading Profit] =
+        SUMX(
+            FILTER(
+                Trades,
+                Trades[Trade_Status] IN {
+                    "CLOSED",
+                    "FORCE_CLOSED_BREACH"
+                }
+                && Trades[v5_Net_PnL] > 0
+            ),
+            Trades[v5_Net_PnL]
+        )
+
+    MEASURE '_Measures'[Gross Trading Loss] =
+        ABS(
+            SUMX(
+                FILTER(
+                    Trades,
+                    Trades[Trade_Status] IN {
+                        "CLOSED",
+                        "FORCE_CLOSED_BREACH"
+                    }
+                    && Trades[v5_Net_PnL] < 0
+                ),
+                Trades[v5_Net_PnL]
+            )
+        )
+
+    MEASURE '_Measures'[Profit Factor] =
+        DIVIDE(
+            [Gross Trading Profit],
+            [Gross Trading Loss]
+        )
+
+    MEASURE '_Measures'[Average Win] =
+        DIVIDE(
+            [Gross Trading Profit],
+            [Winning Trades]
+        )
+
+    MEASURE '_Measures'[Average Loss] =
+        DIVIDE(
+            [Gross Trading Loss],
+            [Losing Trades]
+        )
+
+    MEASURE '_Measures'[Payoff Ratio] =
+        DIVIDE([Average Win], [Average Loss])
+
+    MEASURE '_Measures'[Trade Expectancy] =
+        DIVIDE([Realized Net P&L], [Closed Trades])
+
+    MEASURE '_Measures'[Total Commission] =
+        CALCULATE(
+            SUM(Trades[v5_Commission]),
+            KEEPFILTERS(
+                Trades[Trade_Status] IN {
+                    "CLOSED",
+                    "FORCE_CLOSED_BREACH"
+                }
+            )
+        )
+
+    MEASURE '_Measures'[Total Swap] =
+        CALCULATE(
+            SUM(Trades[Swap]),
+            KEEPFILTERS(
+                Trades[Trade_Status] IN {
+                    "CLOSED",
+                    "FORCE_CLOSED_BREACH"
+                }
+            )
+        )
+
+    MEASURE '_Measures'[News Deduction] =
+        CALCULATE(
+            SUM(Trades[v5_News_Deduction]),
+            KEEPFILTERS(
+                Trades[Trade_Status] IN {
+                    "CLOSED",
+                    "FORCE_CLOSED_BREACH"
+                }
+            )
+        )
+
+EVALUATE
+    UNION(
+        ROW("Measure", "24 - Phase 1 to Phase 2 Conversion", "Actual", [Phase 1 to Phase 2 Conversion]),
+        ROW("Measure", "25 - Phase 2 to Master Conversion", "Actual", [Phase 2 to Master Conversion]),
+        ROW("Measure", "26 - Lifecycle Funding Conversion", "Actual", [Lifecycle Funding Conversion]),
+        ROW("Measure", "27 - Closed Trades", "Actual", [Closed Trades]),
+        ROW("Measure", "28 - Open Trades", "Actual", [Open Trades]),
+        ROW("Measure", "29 - Winning Trades", "Actual", [Winning Trades]),
+        ROW("Measure", "30 - Losing Trades", "Actual", [Losing Trades]),
+        ROW("Measure", "31 - Win Rate", "Actual", [Win Rate]),
+        ROW("Measure", "32 - Average Holding Duration", "Actual", [Average Holding Duration]),
+        ROW("Measure", "33 - Realized Net P&L", "Actual", [Realized Net P&L]),
+        ROW("Measure", "34 - Gross Trading Profit", "Actual", [Gross Trading Profit]),
+        ROW("Measure", "35 - Gross Trading Loss", "Actual", [Gross Trading Loss]),
+        ROW("Measure", "36 - Profit Factor", "Actual", [Profit Factor]),
+        ROW("Measure", "37 - Average Win", "Actual", [Average Win]),
+        ROW("Measure", "38 - Average Loss", "Actual", [Average Loss]),
+        ROW("Measure", "39 - Payoff Ratio", "Actual", [Payoff Ratio]),
+        ROW("Measure", "40 - Trade Expectancy", "Actual", [Trade Expectancy]),
+        ROW("Measure", "41 - Total Commission", "Actual", [Total Commission]),
+        ROW("Measure", "42 - Total Swap", "Actual", [Total Swap]),
+        ROW("Measure", "43 - News Deduction", "Actual", [News Deduction])
+    )
+ORDER BY [Measure]

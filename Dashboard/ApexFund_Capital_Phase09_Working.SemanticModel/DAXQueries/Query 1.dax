@@ -1,0 +1,31 @@
+EVALUATE
+UNION(
+    SELECTCOLUMNS(
+        SUMMARIZECOLUMNS(
+            Accounts[Currency],
+            "Records", COUNTROWS(Accounts)
+        ),
+        "Category", "Currency",
+        "Value", Accounts[Currency],
+        "Record_Count", [Records]
+    ),
+    SELECTCOLUMNS(
+        SUMMARIZECOLUMNS(
+            Trades[Instrument],
+            "Records", COUNTROWS(Trades)
+        ),
+        "Category", "Instrument",
+        "Value", Trades[Instrument],
+        "Record_Count", [Records]
+    ),
+    SELECTCOLUMNS(
+        SUMMARIZECOLUMNS(
+            Trades[Direction],
+            "Records", COUNTROWS(Trades)
+        ),
+        "Category", "Direction",
+        "Value", Trades[Direction],
+        "Record_Count", [Records]
+    )
+)
+ORDER BY [Category], [Value]

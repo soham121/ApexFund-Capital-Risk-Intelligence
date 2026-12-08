@@ -1,0 +1,3327 @@
+expression QA_News_Validation_Test =
+		let
+		    Source = Table.Buffer(Trades),
+		
+		    LegacyIDs = List.Buffer(
+		        List.RemoveNulls(Economic_Events[Event_ID])
+		    ),
+		
+		    V5IDs = List.Buffer(
+		        List.RemoveNulls(Synthetic_News_Calendar[Event_ID])
+		    ),
+		
+		    CurrencyMap = [
+		        AUDUSD = {"AUD", "USD"},
+		        EURUSD = {"EUR", "USD"},
+		        GBPUSD = {"GBP", "USD"},
+		        USDCAD = {"USD", "CAD"},
+		        USDJPY = {"USD", "JPY"},
+		        NAS100 = {"USD"},
+		        US30 = {"USD"},
+		        XAUUSD = {"USD"}
+		    ],
+		
+		    Events = List.Buffer(
+		        Table.ToRecords(
+		            Table.SelectRows(
+		                Synthetic_News_Calendar,
+		                each [Synthetic_FP_Restricted_Flag] = true
+		            )
+		        )
+		    ),
+		
+		    CheckLegacy = Table.AddColumn(
+		        Source,
+		        "QA_Legacy_News_ID",
+		        each
+		            if [News_Event_ID] = null then "NOT_LINKED"
+		            else if List.Contains(LegacyIDs, [News_Event_ID])
+		            then "PASS"
+		            else "FAIL",
+		        type text
+		    ),
+		
+		    CheckV5 = Table.AddColumn(
+		        CheckLegacy,
+		        "QA_V5_News_ID",
+		        each
+		            if [v5_News_Event_ID] = null then "NOT_LINKED"
+		            else if List.Contains(V5IDs, [v5_News_Event_ID])
+		            then "PASS"
+		            else "FAIL",
+		        type text
+		    ),
+		
+		    CheckFlags = Table.AddColumn(
+		        CheckV5,
+		        "QA_News_Flag_Consistency",
+		        each
+		            if [News_Event_ID] = null then
+		                if [News_Touch] = null
+		                    and [News_5H_Exception] = null
+		                then "NOT_LINKED"
+		                else "REVIEW"
+		            else if [News_Touch] = null
+		                or [News_5H_Exception] = null
+		            then "REVIEW"
+		            else "PASS",
+		        type text
+		    ),
+		
+		    Preliminary = Table.AddColumn(
+		        CheckFlags,
+		        "QA_News_Preliminary_Status",
+		        each
+		            if [QA_Legacy_News_ID] = "FAIL"
+		                or [QA_V5_News_ID] = "FAIL"
+		            then "FAIL"
+		            else if [QA_News_Flag_Consistency] = "REVIEW"
+		            then "REVIEW"
+		            else "PASS",
+		        type text
+		    ),
+		
+		    NewsValidation = Table.AddColumn(
+		        Preliminary,
+		        "News_QA_Details",
+		        each
+		            let
+		                Trade = _,
+		
+		                Symbol = Text.Upper(
+		                    Text.Trim(Trade[Instrument])
+		                ),
+		
+		                Currencies = Record.FieldOrDefault(
+		                    CurrencyMap, Symbol, {}
+		                ),
+		
+		                OpenTime = try DateTime.From(
+		                    Trade[v5_Open_Time_UTC]
+		                ) otherwise null,
+		
+		                CloseTime = try DateTime.From(
+		                    Trade[v5_Close_Time_UTC]
+		                ) otherwise null,
+		
+		                MatchedEvents =
+		                    if OpenTime = null
+		                        or List.IsEmpty(Currencies)
+		                    then {}
+		                    else List.Select(
+		                        Events,
+		                        (E) =>
+		                            let
+		                                StartTime = DateTime.From(
+		                                    E[Event_Start_UTC]
+		                                ),
+		
+		                                EndTime = DateTime.From(
+		                                    E[Event_End_UTC]
+		                                ),
+		
+		                                WindowStart =
+		                                    StartTime - #duration(0,0,5,0),
+		
+		                                WindowEnd =
+		                                    EndTime + #duration(0,0,5,0),
+		
+		                                OpenHit =
+		                                    OpenTime >= WindowStart
+		                                    and OpenTime <= WindowEnd,
+		
+		                                CloseHit =
+		                                    if CloseTime = null then false
+		                                    else CloseTime >= WindowStart
+		                                        and CloseTime <= WindowEnd
+		                            in
+		                                List.Contains(
+		                                    Currencies, E[Currency]
+		                                )
+		                                and (OpenHit or CloseHit)
+		                    ),
+		
+		                MatchCount = List.Count(MatchedEvents),
+		
+		                ExpectedID =
+		                    if MatchCount = 1
+		                    then MatchedEvents{0}[Event_ID]
+		                    else null,
+		
+		                ExpectedException =
+		                    if MatchCount = 1 then
+		                        if Duration.TotalHours(
+		                            DateTime.From(
+		                                MatchedEvents{0}[Event_Start_UTC]
+		                            ) - OpenTime
+		                        ) >= 5
+		                        then "Y"
+		                        else "N"
+		                    else null,
+		
+		                TimingStatus =
+		                    if OpenTime = null
+		                        or List.IsEmpty(Currencies)
+		                    then "REVIEW"
+		                    else if MatchCount > 1
+		                    then "REVIEW"
+		                    else if MatchCount = 0 then
+		                        if Trade[v5_News_Event_ID] = null
+		                        then "PASS"
+		                        else "FAIL"
+		                    else if Trade[v5_News_Event_ID] = ExpectedID
+		                    then "PASS"
+		                    else "FAIL",
+		
+		                ExceptionStatus =
+		                    if MatchCount > 1
+		                    then "REVIEW"
+		                    else if MatchCount = 0
+		                    then "NOT_APPLICABLE"
+		                    else if Trade[News_Event_ID] <> ExpectedID
+		                    then "REVIEW"
+		                    else if Trade[News_5H_Exception] = null
+		                    then "REVIEW"
+		                    else if Trade[News_5H_Exception]
+		                        = ExpectedException
+		                    then "PASS"
+		                    else "FAIL"
+		
+		            in
+		                [
+		                    QA_Matched_Event_Count = MatchCount,
+		                    QA_Expected_News_ID = ExpectedID,
+		                    QA_Expected_5H_Exception = ExpectedException,
+		                    QA_News_Timing = TimingStatus,
+		                    QA_5H_Exception = ExceptionStatus
+		                ],
+		        type record
+		    ),
+		
+		    Expanded = Table.ExpandRecordColumn(
+		        NewsValidation,
+		        "News_QA_Details",
+		        {
+		            "QA_Matched_Event_Count",
+		            "QA_Expected_News_ID",
+		            "QA_Expected_5H_Exception",
+		            "QA_News_Timing",
+		            "QA_5H_Exception"
+		        }
+		    ),
+		
+		    Result = Table.AddColumn(
+		        Expanded,
+		        "QA_News_Model_Status",
+		        each
+		            if List.Contains(
+		                {
+		                    [QA_News_Preliminary_Status],
+		                    [QA_News_Timing],
+		                    [QA_5H_Exception]
+		                },
+		                "FAIL"
+		            )
+		            then "FAIL"
+		            else if List.Contains(
+		                {
+		                    [QA_News_Preliminary_Status],
+		                    [QA_News_Timing],
+		                    [QA_5H_Exception]
+		                },
+		                "REVIEW"
+		            )
+		            then "REVIEW"
+		            else "PASS",
+		        type text
+		    ),
+		    #"Filtered Rows" = Table.SelectRows(Result, each ([QA_News_Timing] = "FAIL")),
+		    #"Merged Queries" = Table.NestedJoin(#"Filtered Rows", {"Account_ID"}, Accounts, {"Account_ID"}, "Accounts", JoinKind.LeftOuter),
+		    #"Expanded Accounts" = Table.ExpandTableColumn(#"Merged Queries", "Accounts", {"Phase", "Master_Account_Flag"}, {"Accounts.Phase", "Accounts.Master_Account_Flag"}),
+		    #"Added Custom" = Table.AddColumn(#"Expanded Accounts", "QA_News_Linking_Status", each if [QA_Matched_Event_Count] = 1 and [v5_News_Event_ID] = null then "MISSING_EVENT_LINK"
+		else if [QA_News_Timing] = "FAIL" then "LINK_MISMATCH"
+		else [QA_News_Timing]),
+		    #"Added Custom1" = Table.AddColumn(#"Added Custom", "QA_News_Policy_Compliance", each if List.Contains({"Phase 1", "Phase 2"}, [Accounts.Phase])
+		and [Accounts.Master_Account_Flag] = "N"
+		then
+		    if [v5_News_Deduction] = 0
+		    and [Master_News_Violation] = "N"
+		    then "PASS"
+		    else "FAIL"
+		else "REVIEW")
+		in
+		    #"Added Custom1"
+	lineageTag: 76401ff9-567d-48e3-bff6-dad34b873558
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_News_Review_Test =
+		let
+		    Source = QA_Trades_Business_Rules,
+		    #"Filtered Rows" = Table.SelectRows(Source, each ([QA_News_Model_Status] = "REVIEW")),
+		    #"Added Custom" = Table.AddColumn(#"Filtered Rows", "QA_Review_Reason", each Text.Combine(
+		    List.RemoveNulls({
+		        if [QA_News_Preliminary_Status] = "REVIEW"
+		        then "PRELIMINARY" else null,
+		
+		        if [QA_News_Timing] = "REVIEW"
+		        then "NEWS_TIMING" else null,
+		
+		        if [QA_5H_Exception] = "REVIEW"
+		        then "5H_EXCEPTION" else null
+		    }),
+		    " + "
+		)),
+		    #"Added Custom1" = Table.AddColumn(#"Added Custom", "QA_5H_Review_Reason", each if [QA_Master_Flag] = "N" then
+		    "EVALUATION_ACCOUNT"
+		else if [QA_Matched_Event_Count] > 1 then
+		    "MULTIPLE_EVENTS"
+		else if [News_Event_ID] = null then
+		    "LEGACY_ID_MISSING"
+		else if [News_Event_ID] <> [QA_Expected_News_ID] then
+		    "LEGACY_ID_MISMATCH"
+		else if [News_5H_Exception] = null then
+		    "EXCEPTION_FLAG_MISSING"
+		else
+		    "OTHER_REVIEW"),
+		    #"Changed Type" = Table.TransformColumnTypes(#"Added Custom1",{{"QA_5H_Review_Reason", type text}}),
+		    #"Added Custom2" = Table.AddColumn(#"Changed Type", "QA_Master_Event_Link_Check", each if [QA_Master_Flag] <> "Y" then
+		    "REVIEW_ACCOUNT"
+		else if [QA_Matched_Event_Count] <> 1 then
+		    "REVIEW_EVENT_COUNT"
+		else if [v5_News_Event_ID] = null then
+		    "MISSING_V5_LINK"
+		else if [v5_News_Event_ID] = [QA_Expected_News_ID] then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Added Custom3" = Table.AddColumn(#"Added Custom2", "QA_5H_Exception_Applicability", each if [QA_Expected_5H_Exception] = "Y" then
+		    "EXCEPTION_ELIGIBLE"
+		else if [QA_Expected_5H_Exception] = "N" then
+		    "EXCEPTION_NOT_ELIGIBLE"
+		else
+		    "REVIEW"),
+		    #"Added Custom4" = Table.AddColumn(#"Added Custom3", "QA_News_Deduction_Check", each if [v5_Net_PnL] = null or [v5_News_Deduction] = null then
+		    "REVIEW"
+		else if [v5_Net_PnL] <= 0 then
+		    if [v5_News_Deduction] = 0 then "PASS" else "FAIL"
+		else if Number.Abs([v5_News_Deduction] - [v5_Net_PnL]) <= 0.01 then
+		    "PASS"
+		else
+		    "REVIEW"),
+		    #"Added Custom5" = Table.AddColumn(#"Added Custom4", "QA_Deduction_Difference", each [v5_News_Deduction] - List.Max({0, [v5_Net_PnL]})),
+		    #"Changed Type1" = Table.TransformColumnTypes(#"Added Custom5",{{"QA_Deduction_Difference", type number}})
+		in
+		    #"Changed Type1"
+	lineageTag: f8729672-5017-4f78-ad8a-28fc7b8b5dd8
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Strike_Final_Check_v6 =
+		let
+		    Source = Table.Group(
+		    QA_Daily_Risk_Validation,
+		    {"QA_Strike_Threshold_Status", "QA_Missing_Strike_Check"},
+		    {{"Rows", each Table.RowCount(_), Int64.Type}}
+		)
+		in
+		    Source
+	lineageTag: 6cdd0fea-4d47-4331-ac29-c02b797ae2c1
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Reward_PnL_Debug =
+		let
+		    Source = #"QA_Reward_Deduction_Reconciliation",
+		
+		    Exceptions = Table.SelectRows(
+		        Source,
+		        each [QA_Reward_Window_PnL_Status] = "REVIEW"
+		    ),
+		
+		    Selected = Table.SelectColumns(
+		        Exceptions,
+		        {
+		            "Reward_ID",
+		            "Account_ID",
+		            "Window_Start_For_Profit",
+		            "Cycle_End",
+		            "v5_Window_Net_PnL",
+		            "QA_Recalculated_Window_Net_PnL"
+		        }
+		    ),
+		
+		    TradeSource = Table.Buffer(
+		        Table.SelectColumns(
+		            Trades,
+		            {
+		                "Trade_ID",
+		                "Account_ID",
+		                "Trade_Status",
+		                "Close_Reason",
+		                "Close_Time",
+		                "v5_Close_Day",
+		                "v5_Net_PnL",
+		                "v5_Closed_Adjustment"
+		            }
+		        )
+		    ),
+		
+		    Joined = Table.NestedJoin(
+		        Selected,
+		        {"Account_ID"},
+		        TradeSource,
+		        {"Account_ID"},
+		        "AccountTrades",
+		        JoinKind.LeftOuter
+		    ),
+		
+		    Diagnostic = Table.AddColumn(
+		        Joined,
+		        "TradeAudit",
+		        each
+		            let
+		                StartDate = Date.From([Window_Start_For_Profit]),
+		                EndDate = Date.From([Cycle_End]),
+		
+		                WindowTrades = Table.SelectRows(
+		                    [AccountTrades],
+		                    each [v5_Close_Day] <> null
+		                        and Date.From([v5_Close_Day]) >= StartDate
+		                        and Date.From([v5_Close_Day]) <= EndDate
+		                ),
+		
+		                Summary = Table.Group(
+		                    WindowTrades,
+		                    {"Trade_Status", "Close_Reason"},
+		                    {
+		                        {"Trade_Count", each Table.RowCount(_), Int64.Type},
+		                        {"Net_PnL_Total", each List.Sum(List.RemoveNulls([v5_Net_PnL])), type nullable number},
+		                        {"Closed_Adjustment_Total", each List.Sum(List.RemoveNulls([v5_Closed_Adjustment])), type nullable number}
+		                    }
+		                )
+		            in
+		                Summary
+		    ),
+		
+		    Removed = Table.RemoveColumns(
+		        Diagnostic,
+		        {"AccountTrades"}
+		    ),
+		
+		    Expanded = Table.ExpandTableColumn(
+		        Removed,
+		        "TradeAudit",
+		        {
+		            "Trade_Status",
+		            "Close_Reason",
+		            "Trade_Count",
+		            "Net_PnL_Total",
+		            "Closed_Adjustment_Total"
+		        }
+		    ),
+		
+		    Difference = Table.AddColumn(
+		        Expanded,
+		        "QA_PnL_Difference",
+		        each [QA_Recalculated_Window_Net_PnL] - [v5_Window_Net_PnL],
+		        type number
+		    )
+		
+		in
+		    Difference
+	lineageTag: 0dbc769d-73fe-491b-90d8-ad3d24135ae3
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Snapshot_Timezone_Validation =
+		let
+		    Source = Account_Snapshots,
+		
+		    LegacyOffset = Table.AddColumn(
+		        Source,
+		        "QA_Legacy_Calculated_Offset_Hours",
+		        each
+		            if [Timestamp_Platform] = null
+		                or [Timestamp_UTC] = null then
+		                null
+		            else
+		                Duration.TotalHours(
+		                    DateTime.From([Timestamp_Platform])
+		                    - DateTime.From([Timestamp_UTC])
+		                ),
+		        type nullable number
+		    ),
+		
+		    LegacyDifference = Table.AddColumn(
+		        LegacyOffset,
+		        "QA_Legacy_Offset_Difference",
+		        each
+		            if [QA_Legacy_Calculated_Offset_Hours] = null
+		                or [UTC_Offset_Hours] = null then
+		                null
+		            else
+		                [QA_Legacy_Calculated_Offset_Hours]
+		                - [UTC_Offset_Hours],
+		        type nullable number
+		    ),
+		
+		    LegacyCheck = Table.AddColumn(
+		        LegacyDifference,
+		        "QA_Legacy_Timezone_Status",
+		        each
+		            if [QA_Legacy_Offset_Difference] = null then
+		                "REVIEW"
+		            else if [UTC_Offset_Hours] < -12
+		                or [UTC_Offset_Hours] > 14 then
+		                "FAIL"
+		            else if Number.Abs(
+		                [QA_Legacy_Offset_Difference]
+		            ) <= 0.000001 then
+		                "PASS"
+		            else
+		                "FAIL",
+		        type text
+		    ),
+		
+		    ModeledOffset = Table.AddColumn(
+		        LegacyCheck,
+		        "QA_Modeled_Calculated_Offset_Hours",
+		        each
+		            if [Timestamp_Platform] = null
+		                or [v5_Timestamp_UTC] = null then
+		                null
+		            else
+		                Duration.TotalHours(
+		                    DateTime.From([Timestamp_Platform])
+		                    - DateTime.From([v5_Timestamp_UTC])
+		                ),
+		        type nullable number
+		    ),
+		
+		    ModeledDifference = Table.AddColumn(
+		        ModeledOffset,
+		        "QA_Modeled_Offset_Difference",
+		        each
+		            if [QA_Modeled_Calculated_Offset_Hours] = null
+		                or [v5_UTC_Offset_Hours] = null then
+		                null
+		            else
+		                [QA_Modeled_Calculated_Offset_Hours]
+		                - [v5_UTC_Offset_Hours],
+		        type nullable number
+		    ),
+		
+		    ModeledCheck = Table.AddColumn(
+		        ModeledDifference,
+		        "QA_Modeled_Timezone_Status",
+		        each
+		            if [QA_Modeled_Offset_Difference] = null then
+		                "REVIEW"
+		            else if [v5_UTC_Offset_Hours] < -12
+		                or [v5_UTC_Offset_Hours] > 14 then
+		                "FAIL"
+		            else if Number.Abs(
+		                [QA_Modeled_Offset_Difference]
+		            ) <= 0.000001 then
+		                "PASS"
+		            else
+		                "FAIL",
+		        type text
+		    ),
+		
+		    ClockDifference = Table.AddColumn(
+		        ModeledCheck,
+		        "QA_Legacy_Modeled_UTC_Difference_Hours",
+		        each
+		            if [Timestamp_UTC] = null
+		                or [v5_Timestamp_UTC] = null then
+		                null
+		            else
+		                Duration.TotalHours(
+		                    DateTime.From([Timestamp_UTC])
+		                    - DateTime.From([v5_Timestamp_UTC])
+		                ),
+		        type nullable number
+		    ),
+		
+		    ClockReconciliation = Table.AddColumn(
+		        ClockDifference,
+		        "QA_Clock_Reconciliation_Status",
+		        each
+		            if [QA_Legacy_Modeled_UTC_Difference_Hours] = null
+		                or [UTC_Offset_Hours] = null
+		                or [v5_UTC_Offset_Hours] = null then
+		                "REVIEW"
+		            else if Number.Abs(
+		                [QA_Legacy_Modeled_UTC_Difference_Hours]
+		                - (
+		                    [v5_UTC_Offset_Hours]
+		                    - [UTC_Offset_Hours]
+		                )
+		            ) <= 0.000001 then
+		                "PASS"
+		            else
+		                "FAIL",
+		        type text
+		    ),
+		
+		    FinalCheck = Table.AddColumn(
+		        ClockReconciliation,
+		        "QA_Snapshot_Timezone_Status",
+		        each
+		            if List.Contains(
+		                {
+		                    [QA_Legacy_Timezone_Status],
+		                    [QA_Modeled_Timezone_Status],
+		                    [QA_Clock_Reconciliation_Status]
+		                },
+		                "FAIL"
+		            ) then
+		                "FAIL"
+		            else if List.Contains(
+		                {
+		                    [QA_Legacy_Timezone_Status],
+		                    [QA_Modeled_Timezone_Status],
+		                    [QA_Clock_Reconciliation_Status]
+		                },
+		                "REVIEW"
+		            ) then
+		                "REVIEW"
+		            else
+		                "PASS",
+		        type text
+		    ),
+		
+		    Verified =
+		        if Table.RowCount(FinalCheck) = 38504
+		            and List.Count(
+		                List.Distinct(FinalCheck[Snapshot_ID])
+		            ) = 38504
+		            and not List.Contains(
+		                FinalCheck[Snapshot_ID],
+		                null
+		            )
+		        then
+		            FinalCheck
+		        else
+		            error "Unexpected snapshot population or invalid Snapshot_ID"
+		
+		in
+		    Verified
+	lineageTag: b770fac9-1d13-4ae2-8ecd-a8bdfb836a92
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Breach_Snapshot_Link_Validation =
+		let
+		    Source = Breach_Log,
+		
+		    SnapshotSource = Table.SelectColumns(
+		        Account_Snapshots,
+		        {
+		            "Snapshot_ID",
+		            "Account_ID",
+		            "Timestamp_Platform",
+		            "Timestamp_UTC",
+		            "v5_Timestamp_UTC",
+		            "Trading_Date_Platform"
+		        }
+		    ),
+		
+		    BufferedSnapshots = Table.Buffer(
+		        SnapshotSource
+		    ),
+		
+		    Joined = Table.NestedJoin(
+		        Source,
+		        {"Snapshot_ID"},
+		        BufferedSnapshots,
+		        {"Snapshot_ID"},
+		        "LinkedSnapshot",
+		        JoinKind.LeftOuter
+		    ),
+		
+		    MatchCount = Table.AddColumn(
+		        Joined,
+		        "QA_Snapshot_Match_Count",
+		        each Table.RowCount([LinkedSnapshot]),
+		        Int64.Type
+		    ),
+		
+		    SafeSnapshot = Table.AddColumn(
+		        MatchCount,
+		        "SnapshotRecord",
+		        each
+		            if [QA_Snapshot_Match_Count] = 1 then
+		                [LinkedSnapshot]{0}
+		            else
+		                null,
+		        type nullable record
+		    ),
+		
+		    RemovedNested = Table.RemoveColumns(
+		        SafeSnapshot,
+		        {"LinkedSnapshot"}
+		    ),
+		
+		    Expanded = Table.ExpandRecordColumn(
+		        RemovedNested,
+		        "SnapshotRecord",
+		        {
+		            "Account_ID",
+		            "Timestamp_Platform",
+		            "Timestamp_UTC",
+		            "v5_Timestamp_UTC",
+		            "Trading_Date_Platform"
+		        },
+		        {
+		            "QA_Snapshot_Account_ID",
+		            "QA_Snapshot_Platform_Time",
+		            "QA_Snapshot_Legacy_UTC",
+		            "QA_Snapshot_Modeled_UTC",
+		            "QA_Snapshot_Trading_Date"
+		        }
+		    ),
+		
+		    LinkCheck = Table.AddColumn(
+		        Expanded,
+		        "QA_Snapshot_Link_Status",
+		        each
+		            if [Snapshot_ID] = null then
+		                "FAIL"
+		            else if [QA_Snapshot_Match_Count] = 1 then
+		                "PASS"
+		            else
+		                "FAIL",
+		        type text
+		    ),
+		
+		    AccountCheck = Table.AddColumn(
+		        LinkCheck,
+		        "QA_Account_Match_Status",
+		        each
+		            if [QA_Snapshot_Link_Status] = "FAIL" then
+		                "FAIL"
+		            else if [Account_ID] = null
+		                or [QA_Snapshot_Account_ID] = null then
+		                "REVIEW"
+		            else if [Account_ID] = [QA_Snapshot_Account_ID] then
+		                "PASS"
+		            else
+		                "FAIL",
+		        type text
+		    ),
+		
+		    LegacyDifference = Table.AddColumn(
+		        AccountCheck,
+		        "QA_Legacy_UTC_Difference_Seconds",
+		        each
+		            if [Event_Time_UTC] = null
+		                or [QA_Snapshot_Legacy_UTC] = null then
+		                null
+		            else
+		                Duration.TotalSeconds(
+		                    DateTime.From([Event_Time_UTC])
+		                    - DateTime.From([QA_Snapshot_Legacy_UTC])
+		                ),
+		        type nullable number
+		    ),
+		
+		    ModeledDifference = Table.AddColumn(
+		        LegacyDifference,
+		        "QA_Modeled_UTC_Difference_Seconds",
+		        each
+		            if [Event_Time_UTC] = null
+		                or [QA_Snapshot_Modeled_UTC] = null then
+		                null
+		            else
+		                Duration.TotalSeconds(
+		                    DateTime.From([Event_Time_UTC])
+		                    - DateTime.From([QA_Snapshot_Modeled_UTC])
+		                ),
+		        type nullable number
+		    ),
+		
+		    PlatformDifference = Table.AddColumn(
+		        ModeledDifference,
+		        "QA_Platform_Difference_Seconds",
+		        each
+		            if [Event_Time_Platform] = null
+		                or [QA_Snapshot_Platform_Time] = null then
+		                null
+		            else
+		                Duration.TotalSeconds(
+		                    DateTime.From([Event_Time_Platform])
+		                    - DateTime.From([QA_Snapshot_Platform_Time])
+		                ),
+		        type nullable number
+		    ),
+		
+		    ClockClassification = Table.AddColumn(
+		        PlatformDifference,
+		        "QA_UTC_Clock_Match_Type",
+		        each
+		            let
+		                LegacyMatch =
+		                    [QA_Legacy_UTC_Difference_Seconds] <> null
+		                    and Number.Abs(
+		                        [QA_Legacy_UTC_Difference_Seconds]
+		                    ) <= 0.001,
+		
+		                ModeledMatch =
+		                    [QA_Modeled_UTC_Difference_Seconds] <> null
+		                    and Number.Abs(
+		                        [QA_Modeled_UTC_Difference_Seconds]
+		                    ) <= 0.001
+		            in
+		                if LegacyMatch and ModeledMatch then
+		                    "BOTH_MATCH"
+		                else if LegacyMatch then
+		                    "LEGACY_MATCH"
+		                else if ModeledMatch then
+		                    "MODELED_MATCH"
+		                else if [QA_Legacy_UTC_Difference_Seconds] = null
+		                    or [QA_Modeled_UTC_Difference_Seconds] = null then
+		                    "MISSING_TIMESTAMP"
+		                else
+		                    "NO_MATCH",
+		        type text
+		    ),
+		
+		    UTCCheck = Table.AddColumn(
+		        ClockClassification,
+		        "QA_UTC_Match_Status",
+		        each
+		            if [QA_Snapshot_Link_Status] = "FAIL" then
+		                "FAIL"
+		            else if [QA_UTC_Clock_Match_Type] = "MISSING_TIMESTAMP" then
+		                "REVIEW"
+		            else if [QA_UTC_Clock_Match_Type] = "NO_MATCH" then
+		                "FAIL"
+		            else
+		                "PASS",
+		        type text
+		    ),
+		
+		    PlatformCheck = Table.AddColumn(
+		        UTCCheck,
+		        "QA_Platform_Match_Status",
+		        each
+		            if [QA_Snapshot_Link_Status] = "FAIL" then
+		                "FAIL"
+		            else if [QA_Platform_Difference_Seconds] = null then
+		                "REVIEW"
+		            else if Number.Abs(
+		                [QA_Platform_Difference_Seconds]
+		            ) <= 0.001 then
+		                "PASS"
+		            else
+		                "FAIL",
+		        type text
+		    ),
+		
+		    TradingDateCheck = Table.AddColumn(
+		        PlatformCheck,
+		        "QA_Trading_Date_Match_Status",
+		        each
+		            if [QA_Snapshot_Link_Status] = "FAIL" then
+		                "FAIL"
+		            else if [Trading_Date_Platform] = null
+		                or [QA_Snapshot_Trading_Date] = null then
+		                "REVIEW"
+		            else if Date.From([Trading_Date_Platform])
+		                = Date.From([QA_Snapshot_Trading_Date]) then
+		                "PASS"
+		            else
+		                "FAIL",
+		        type text
+		    ),
+		
+		    FinalCheck = Table.AddColumn(
+		        TradingDateCheck,
+		        "QA_Breach_Snapshot_Final_Status",
+		        each
+		            let
+		                StatusList = {
+		                    [QA_Snapshot_Link_Status],
+		                    [QA_Account_Match_Status],
+		                    [QA_UTC_Match_Status],
+		                    [QA_Platform_Match_Status],
+		                    [QA_Trading_Date_Match_Status]
+		                }
+		            in
+		                if List.Contains(StatusList, "FAIL") then
+		                    "FAIL"
+		                else if List.Contains(StatusList, "REVIEW") then
+		                    "REVIEW"
+		                else
+		                    "PASS",
+		        type text
+		    ),
+		
+		    Verified =
+		        if Table.RowCount(FinalCheck) = 997
+		            and List.Count(
+		                List.Distinct(FinalCheck[Breach_ID])
+		            ) = 997
+		            and not List.Contains(
+		                FinalCheck[Breach_ID],
+		                null
+		            )
+		        then
+		            FinalCheck
+		        else
+		            error "Unexpected breach population or invalid Breach_ID"
+		in
+		    Verified
+	lineageTag: 6c7a2349-5260-48cf-9389-bb17850a8d7d
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_News_Deduction_Arithmetic =
+		let
+		    Source = Trades,
+		
+		    DeductionCheck = Table.AddColumn(
+		        Source,
+		        "QA_News_Deduction_Amount_Status",
+		        each
+		            if [v5_News_Deduction] = null then
+		                "REVIEW"
+		            else if [v5_News_Deduction] < 0 then
+		                "FAIL"
+		            else
+		                "PASS",
+		        type text
+		    ),
+		
+		    DeductionClassification = Table.AddColumn(
+		        DeductionCheck,
+		        "QA_News_Deduction_Type",
+		        each
+		            if [v5_News_Deduction] = null then
+		                "MISSING"
+		            else if [v5_News_Deduction] < 0 then
+		                "INVALID_NEGATIVE"
+		            else if [v5_News_Deduction] > 0 then
+		                "POSITIVE_DEDUCTION"
+		            else
+		                "NO_DEDUCTION",
+		        type text
+		    ),
+		
+		    EventCheck = Table.AddColumn(
+		        DeductionClassification,
+		        "QA_News_Event_Link_Status",
+		        each
+		            if [v5_News_Deduction] = null then
+		                "REVIEW"
+		            else if [v5_News_Deduction] < 0 then
+		                "FAIL"
+		            else if [v5_News_Deduction] = 0 then
+		                "NOT_APPLICABLE"
+		            else if [v5_News_Event_ID] = null then
+		                "FAIL"
+		            else if Text.Trim(
+		                Text.From([v5_News_Event_ID])
+		            ) = "" then
+		                "FAIL"
+		            else
+		                "PASS",
+		        type text
+		    ),
+		
+		    ClosedTradeFlag = Table.AddColumn(
+		        EventCheck,
+		        "QA_Is_Closed_Trade",
+		        each
+		            if [Trade_Status] = null then
+		                null
+		            else
+		                List.Contains(
+		                    {"CLOSED", "FORCE_CLOSED_BREACH"},
+		                    Text.Upper(Text.Trim([Trade_Status]))
+		                ),
+		        type nullable logical
+		    ),
+		
+		    NetPnLChange = Table.AddColumn(
+		        ClosedTradeFlag,
+		        "QA_Net_PnL_Change",
+		        each
+		            if [Net_PnL] = null
+		                or [v5_Net_PnL] = null then
+		                null
+		            else
+		                [v5_Net_PnL] - [Net_PnL],
+		        type nullable number
+		    ),
+		
+		    AdjustmentDifference = Table.AddColumn(
+		        NetPnLChange,
+		        "QA_Adjustment_Difference",
+		        each
+		            if [QA_Net_PnL_Change] = null
+		                or [v5_Closed_Adjustment] = null
+		                or [v5_News_Deduction] = null then
+		                null
+		            else
+		                [QA_Net_PnL_Change]
+		                - [v5_News_Deduction]
+		                - [v5_Closed_Adjustment],
+		        type nullable number
+		    ),
+		
+		    AdjustmentCheck = Table.AddColumn(
+		        AdjustmentDifference,
+		        "QA_Closed_Adjustment_Status",
+		        each
+		            if [QA_Is_Closed_Trade] = null then
+		                "REVIEW"
+		            else if not [QA_Is_Closed_Trade] then
+		                "NOT_APPLICABLE"
+		            else if [QA_Adjustment_Difference] = null then
+		                "REVIEW"
+		            else if Number.Abs(
+		                [QA_Adjustment_Difference]
+		            ) <= 0.005 then
+		                "PASS"
+		            else
+		                "FAIL",
+		        type text
+		    ),
+		
+		    FinalCheck = Table.AddColumn(
+		        AdjustmentCheck,
+		        "QA_News_Arithmetic_Final_Status",
+		        each
+		            let
+		                StatusList = {
+		                    [QA_News_Deduction_Amount_Status],
+		                    [QA_News_Event_Link_Status],
+		                    [QA_Closed_Adjustment_Status]
+		                }
+		            in
+		                if List.Contains(StatusList, "FAIL") then
+		                    "FAIL"
+		                else if List.Contains(StatusList, "REVIEW") then
+		                    "REVIEW"
+		                else
+		                    "PASS",
+		        type text
+		    ),
+		
+		    Verified =
+		        if Table.RowCount(FinalCheck) = 20647
+		            and List.Count(
+		                List.Distinct(FinalCheck[Trade_ID])
+		            ) = 20647
+		            and not List.Contains(
+		                FinalCheck[Trade_ID],
+		                null
+		            )
+		        then
+		            FinalCheck
+		        else
+		            error "Unexpected trade population or invalid Trade_ID"
+		
+		in
+		    Verified
+	lineageTag: 436f987f-831a-44f4-aa82-666efbeab659
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_News_Event_Integrity_Validation =
+		let
+		    Source = Trades,
+		
+		    PositiveDeductions = Table.SelectRows(
+		        Source,
+		        each [v5_News_Deduction] <> null
+		            and [v5_News_Deduction] > 0
+		    ),
+		
+		    CalendarSource = Table.SelectColumns(
+		        Synthetic_News_Calendar,
+		        {
+		            "Event_ID",
+		            "Event_Name",
+		            "Currency",
+		            "Impact_Level",
+		            "Event_Start_UTC",
+		            "Event_End_UTC",
+		            "Restricted_Flag",
+		            "Synthetic_FP_Restricted_Flag",
+		            "Verified_Official_FP_Restricted",
+		            "Data_Origin",
+		            "Evidence_Label"
+		        }
+		    ),
+		
+		    BufferedCalendar = Table.Buffer(
+		        CalendarSource
+		    ),
+		
+		    Joined = Table.NestedJoin(
+		        PositiveDeductions,
+		        {"v5_News_Event_ID"},
+		        BufferedCalendar,
+		        {"Event_ID"},
+		        "LinkedEvent",
+		        JoinKind.LeftOuter
+		    ),
+		
+		    MatchCount = Table.AddColumn(
+		        Joined,
+		        "QA_Event_Match_Count",
+		        each Table.RowCount([LinkedEvent]),
+		        Int64.Type
+		    ),
+		
+		    SafeEvent = Table.AddColumn(
+		        MatchCount,
+		        "EventRecord",
+		        each
+		            if [QA_Event_Match_Count] = 1 then
+		                [LinkedEvent]{0}
+		            else
+		                null,
+		        type nullable record
+		    ),
+		
+		    RemovedNested = Table.RemoveColumns(
+		        SafeEvent,
+		        {"LinkedEvent"}
+		    ),
+		
+		    Expanded = Table.ExpandRecordColumn(
+		        RemovedNested,
+		        "EventRecord",
+		        {
+		            "Event_Name",
+		            "Currency",
+		            "Impact_Level",
+		            "Event_Start_UTC",
+		            "Event_End_UTC",
+		            "Restricted_Flag",
+		            "Synthetic_FP_Restricted_Flag",
+		            "Verified_Official_FP_Restricted",
+		            "Data_Origin",
+		            "Evidence_Label"
+		        },
+		        {
+		            "QA_Event_Name",
+		            "QA_Event_Currency",
+		            "QA_Event_Impact",
+		            "QA_Event_Start_UTC",
+		            "QA_Event_End_UTC",
+		            "QA_Event_Restricted_Flag",
+		            "QA_Synthetic_Restricted_Flag",
+		            "QA_Official_Restricted_Flag",
+		            "QA_Event_Data_Origin",
+		            "QA_Event_Evidence_Label"
+		        }
+		    ),
+		
+		    LinkCheck = Table.AddColumn(
+		        Expanded,
+		        "QA_Event_Link_Status",
+		        each
+		            if [v5_News_Event_ID] = null then
+		                "FAIL"
+		            else if [QA_Event_Match_Count] = 1 then
+		                "PASS"
+		            else
+		                "FAIL",
+		        type text
+		    ),
+		
+		    EventChronology = Table.AddColumn(
+		        LinkCheck,
+		        "QA_Event_Chronology_Status",
+		        each
+		            if [QA_Event_Link_Status] = "FAIL" then
+		                "FAIL"
+		            else if [QA_Event_Start_UTC] = null
+		                or [QA_Event_End_UTC] = null then
+		                "REVIEW"
+		            else if DateTime.From([QA_Event_End_UTC])
+		                < DateTime.From([QA_Event_Start_UTC]) then
+		                "FAIL"
+		            else
+		                "PASS",
+		        type text
+		    ),
+		
+		    OpenDifference = Table.AddColumn(
+		        EventChronology,
+		        "QA_Open_To_Event_Minutes",
+		        each
+		            if [v5_Open_Time_UTC] = null
+		                or [QA_Event_Start_UTC] = null then
+		                null
+		            else
+		                Duration.TotalMinutes(
+		                    DateTime.From([v5_Open_Time_UTC])
+		                    - DateTime.From([QA_Event_Start_UTC])
+		                ),
+		        type nullable number
+		    ),
+		
+		    CloseDifference = Table.AddColumn(
+		        OpenDifference,
+		        "QA_Close_To_Event_Minutes",
+		        each
+		            if [v5_Close_Time_UTC] = null
+		                or [QA_Event_Start_UTC] = null then
+		                null
+		            else
+		                Duration.TotalMinutes(
+		                    DateTime.From([v5_Close_Time_UTC])
+		                    - DateTime.From([QA_Event_Start_UTC])
+		                ),
+		        type nullable number
+		    ),
+		
+		    HoldingHours = Table.AddColumn(
+		        CloseDifference,
+		        "QA_Hours_Opened_Before_Event",
+		        each
+		            if [QA_Open_To_Event_Minutes] = null then
+		                null
+		            else
+		                -[QA_Open_To_Event_Minutes] / 60,
+		        type nullable number
+		    ),
+		
+		    TimingClassification = Table.AddColumn(
+		        HoldingHours,
+		        "QA_Event_Timing_Type",
+		        each
+		            if [QA_Event_Chronology_Status] <> "PASS"
+		                or [v5_Open_Time_UTC] = null
+		                or [v5_Close_Time_UTC] = null then
+		                "MISSING_OR_INVALID_TIMESTAMP"
+		            else
+		                let
+		                    OpenTime =
+		                        DateTime.From([v5_Open_Time_UTC]),
+		
+		                    CloseTime =
+		                        DateTime.From([v5_Close_Time_UTC]),
+		
+		                    EventStart =
+		                        DateTime.From([QA_Event_Start_UTC]),
+		
+		                    EventEnd =
+		                        DateTime.From([QA_Event_End_UTC]),
+		
+		                    WindowStart =
+		                        EventStart - #duration(0, 0, 5, 0),
+		
+		                    WindowEnd =
+		                        EventEnd + #duration(0, 0, 5, 0),
+		
+		                    OpenInside =
+		                        OpenTime >= WindowStart
+		                        and OpenTime <= WindowEnd,
+		
+		                    CloseInside =
+		                        CloseTime >= WindowStart
+		                        and CloseTime <= WindowEnd
+		                in
+		                    if CloseTime < OpenTime then
+		                        "INVALID_TRADE_CHRONOLOGY"
+		                    else if OpenInside and CloseInside then
+		                        "OPEN_AND_CLOSE_IN_WINDOW"
+		                    else if OpenInside then
+		                        "OPEN_IN_WINDOW"
+		                    else if CloseInside then
+		                        "CLOSE_IN_WINDOW"
+		                    else if OpenTime < WindowStart
+		                        and CloseTime > WindowEnd then
+		                        "HELD_ACROSS_WINDOW"
+		                    else
+		                        "OUTSIDE_WINDOW",
+		        type text
+		    ),
+		
+		    ExceptionScreen = Table.AddColumn(
+		        TimingClassification,
+		        "QA_Five_Hour_Exception_Screen",
+		        each
+		            if [QA_Hours_Opened_Before_Event] = null then
+		                "REVIEW"
+		            else if [QA_Hours_Opened_Before_Event] >= 5 then
+		                "POTENTIAL_EXCEPTION"
+		            else
+		                "BELOW_FIVE_HOURS",
+		        type text
+		    ),
+		
+		    RestrictionCheck = Table.AddColumn(
+		        ExceptionScreen,
+		        "QA_Synthetic_Restriction_Status",
+		        each
+		            let
+		                Flag =
+		                    if [QA_Synthetic_Restricted_Flag] = null then
+		                        null
+		                    else
+		                        Text.Upper(
+		                            Text.Trim(
+		                                Text.From(
+		                                    [QA_Synthetic_Restricted_Flag]
+		                                )
+		                            )
+		                        )
+		            in
+		                if Flag = null then
+		                    "REVIEW"
+		                else if List.Contains(
+		                    {"TRUE", "YES", "1"},
+		                    Flag
+		                ) then
+		                    "PASS"
+		                else if List.Contains(
+		                    {"FALSE", "NO", "0"},
+		                    Flag
+		                ) then
+		                    "FAIL"
+		                else
+		                    "REVIEW",
+		        type text
+		    ),
+		
+		    TimingCheck = Table.AddColumn(
+		        RestrictionCheck,
+		        "QA_News_Timing_Status",
+		        each
+		            if [QA_Event_Timing_Type]
+		                = "INVALID_TRADE_CHRONOLOGY" then
+		                "FAIL"
+		            else if [QA_Event_Timing_Type]
+		                = "MISSING_OR_INVALID_TIMESTAMP" then
+		                "REVIEW"
+		            else if [QA_Five_Hour_Exception_Screen]
+		                = "POTENTIAL_EXCEPTION" then
+		                "REVIEW"
+		            else if List.Contains(
+		                {
+		                    "OPEN_AND_CLOSE_IN_WINDOW",
+		                    "OPEN_IN_WINDOW",
+		                    "CLOSE_IN_WINDOW"
+		                },
+		                [QA_Event_Timing_Type]
+		            ) then
+		                "PASS"
+		            else
+		                "REVIEW",
+		        type text
+		    ),
+		
+		    DeductionRatio = Table.AddColumn(
+		        TimingCheck,
+		        "QA_Deduction_To_Net_PnL_Ratio",
+		        each
+		            if [v5_Net_PnL] = null
+		                or [v5_Net_PnL] <= 0 then
+		                null
+		            else
+		                [v5_News_Deduction] / [v5_Net_PnL],
+		        type nullable number
+		    ),
+		
+		    FinalCheck = Table.AddColumn(
+		        DeductionRatio,
+		        "QA_News_Event_Final_Status",
+		        each
+		            let
+		                StatusList = {
+		                    [QA_Event_Link_Status],
+		                    [QA_Event_Chronology_Status],
+		                    [QA_Synthetic_Restriction_Status],
+		                    [QA_News_Timing_Status]
+		                }
+		            in
+		                if List.Contains(StatusList, "FAIL") then
+		                    "FAIL"
+		                else if List.Contains(StatusList, "REVIEW") then
+		                    "REVIEW"
+		                else
+		                    "PASS",
+		        type text
+		    ),
+		
+		    Verified =
+		        if Table.RowCount(FinalCheck) = 52
+		            and List.Count(
+		                List.Distinct(FinalCheck[Trade_ID])
+		            ) = 52
+		            and not List.Contains(
+		                FinalCheck[Trade_ID],
+		                null
+		            )
+		        then
+		            FinalCheck
+		        else
+		            error "Unexpected positive deduction population"
+		
+		in
+		    Verified
+	lineageTag: cb0c6432-a51a-455c-b5ad-4163e4e826b8
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Trades =
+		let
+		    Source = Table.Buffer(Trades),
+		    TotalRows = Table.RowCount(Source),
+		    Columns = Table.ColumnNames(Source),
+		
+		    QA = List.Transform(Columns, (Col) =>
+		        let
+		            Values = Table.Column(Source, Col),
+		            ErrorCount = List.Count(
+		                List.Select(Values, each (try _)[HasError])
+		            ),
+		            SafeValues = List.RemoveNulls(
+		                List.Transform(Values, each try _ otherwise null)
+		            ),
+		            NullCount = TotalRows - List.Count(SafeValues) - ErrorCount,
+		            BlankCount = List.Count(
+		                List.Select(SafeValues, each
+		                    if Value.Is(_, type text)
+		                    then Text.Trim(_) = ""
+		                    else false)
+		            )
+		        in
+		            [
+		                Column_Name = Col,
+		                Total_Rows = TotalRows,
+		                Error_Count = ErrorCount,
+		                Null_Count = NullCount,
+		                Blank_Count = BlankCount,
+		                QA_Status =
+		                    if ErrorCount > 0 then "FAIL"
+		                    else if NullCount + BlankCount > 0 then "REVIEW"
+		                    else "PASS"
+		            ]
+		    ),
+		
+		    Result = Table.FromRecords(QA),
+		    #"Changed Type" = Table.TransformColumnTypes(Result,{{"QA_Status", type text}}),
+		    #"Filtered Rows" = Table.SelectRows(#"Changed Type", each ([QA_Status] = "REVIEW"))
+		in
+		    #"Filtered Rows"
+	lineageTag: 57f30ca1-1512-4eec-8078-5268fc406646
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Trades_Business_Rules =
+		let
+		    Source = Table.Buffer(
+		        Table.ExpandTableColumn(
+		            Table.NestedJoin(
+		                Trades, {"Account_ID"},
+		                Accounts, {"Account_ID"},
+		                "AccountInfo", JoinKind.LeftOuter
+		            ),
+		            "AccountInfo",
+		            {"Phase", "Master_Account_Flag"},
+		            {"QA_Account_Phase", "QA_Master_Flag"}
+		        )
+		    ),
+		
+		    LegacyIDs = List.Buffer(
+		        List.RemoveNulls(Economic_Events[Event_ID])
+		    ),
+		
+		    V5IDs = List.Buffer(
+		        List.RemoveNulls(Synthetic_News_Calendar[Event_ID])
+		    ),
+		
+		    CurrencyMap = [
+		        AUDUSD = {"AUD", "USD"},
+		        EURUSD = {"EUR", "USD"},
+		        GBPUSD = {"GBP", "USD"},
+		        USDCAD = {"USD", "CAD"},
+		        USDJPY = {"USD", "JPY"},
+		        NAS100 = {"USD"},
+		        US30 = {"USD"},
+		        XAUUSD = {"USD"}
+		    ],
+		
+		    Events = List.Buffer(
+		        Table.ToRecords(
+		            Table.SelectRows(
+		                Synthetic_News_Calendar,
+		                each [Synthetic_FP_Restricted_Flag] = true
+		            )
+		        )
+		    ),
+		
+		    CheckLegacy = Table.AddColumn(
+		        Source,
+		        "QA_Legacy_News_ID",
+		        each
+		            if [News_Event_ID] = null then "NOT_LINKED"
+		            else if List.Contains(LegacyIDs, [News_Event_ID])
+		            then "PASS"
+		            else "FAIL",
+		        type text
+		    ),
+		
+		    CheckV5 = Table.AddColumn(
+		        CheckLegacy,
+		        "QA_V5_News_ID",
+		        each
+		            if [v5_News_Event_ID] = null then "NOT_LINKED"
+		            else if List.Contains(V5IDs, [v5_News_Event_ID])
+		            then "PASS"
+		            else "FAIL",
+		        type text
+		    ),
+		
+		    CheckFlags = Table.AddColumn(
+		        CheckV5,
+		        "QA_News_Flag_Consistency",
+		        each
+		            if [News_Event_ID] = null then
+		                if [News_Touch] = null
+		                    and [News_5H_Exception] = null
+		                then "NOT_LINKED"
+		                else "REVIEW"
+		            else if [News_Touch] = null
+		                or [News_5H_Exception] = null
+		            then "REVIEW"
+		            else "PASS",
+		        type text
+		    ),
+		
+		    Preliminary = Table.AddColumn(
+		        CheckFlags,
+		        "QA_News_Preliminary_Status",
+		        each
+		            if [QA_Legacy_News_ID] = "FAIL"
+		                or [QA_V5_News_ID] = "FAIL"
+		            then "FAIL"
+		            else if [QA_News_Flag_Consistency] = "REVIEW"
+		            then "REVIEW"
+		            else "PASS",
+		        type text
+		    ),
+		
+		    NewsValidation = Table.AddColumn(
+		        Preliminary,
+		        "News_QA_Details",
+		        each
+		            let
+		                Trade = _,
+		
+		                Symbol = Text.Upper(
+		                    Text.Trim(Trade[Instrument])
+		                ),
+		
+		                Currencies = Record.FieldOrDefault(
+		                    CurrencyMap, Symbol, {}
+		                ),
+		
+		                OpenTime = try DateTime.From(
+		                    Trade[v5_Open_Time_UTC]
+		                ) otherwise null,
+		
+		                CloseTime = try DateTime.From(
+		                    Trade[v5_Close_Time_UTC]
+		                ) otherwise null,
+		
+		                MatchedEvents =
+		                    if OpenTime = null
+		                        or List.IsEmpty(Currencies)
+		                    then {}
+		                    else List.Select(
+		                        Events,
+		                        (E) =>
+		                            let
+		                                StartTime = DateTime.From(
+		                                    E[Event_Start_UTC]
+		                                ),
+		
+		                                EndTime = DateTime.From(
+		                                    E[Event_End_UTC]
+		                                ),
+		
+		                                WindowStart =
+		                                    StartTime - #duration(0,0,5,0),
+		
+		                                WindowEnd =
+		                                    EndTime + #duration(0,0,5,0),
+		
+		                                OpenHit =
+		                                    OpenTime >= WindowStart
+		                                    and OpenTime <= WindowEnd,
+		
+		                                CloseHit =
+		                                    if CloseTime = null then false
+		                                    else CloseTime >= WindowStart
+		                                        and CloseTime <= WindowEnd
+		                            in
+		                                List.Contains(
+		                                    Currencies, E[Currency]
+		                                )
+		                                and (OpenHit or CloseHit)
+		                    ),
+		
+		                MatchCount = List.Count(MatchedEvents),
+		
+		                ExpectedID =
+		                    if MatchCount = 1
+		                    then MatchedEvents{0}[Event_ID]
+		                    else null,
+		
+		                ExpectedException =
+		                    if MatchCount = 1 then
+		                        if Duration.TotalHours(
+		                            DateTime.From(
+		                                MatchedEvents{0}[Event_Start_UTC]
+		                            ) - OpenTime
+		                        ) >= 5
+		                        then "Y"
+		                        else "N"
+		                    else null,
+		
+		                TimingStatus =
+		                    if OpenTime = null
+		                        or List.IsEmpty(Currencies)
+		                    then "REVIEW"
+		
+		                    else if List.Contains(
+		                        {"Phase 1", "Phase 2"},
+		                        Trade[QA_Account_Phase]
+		                    ) and Trade[QA_Master_Flag] = "N"
+		                    then
+		                        if Trade[v5_News_Event_ID] = null
+		                            and Trade[v5_News_Deduction] = 0
+		                            and Trade[Master_News_Violation] = "N"
+		                        then "NOT_APPLICABLE"
+		                        else "REVIEW"
+		
+		                    else if Trade[QA_Master_Flag] <> "Y"
+		                    then "REVIEW"
+		
+		                    else if MatchCount > 1
+		                    then "REVIEW"
+		
+		                    else if MatchCount = 0 then
+		                        if Trade[v5_News_Event_ID] = null
+		                        then "PASS"
+		                        else "FAIL"
+		
+		                    else if Trade[v5_News_Event_ID] = ExpectedID
+		                    then "PASS"
+		                    else "FAIL",
+		
+		                ExceptionStatus =
+		                    if List.Contains(
+		                        {"Phase 1", "Phase 2"},
+		                        Trade[QA_Account_Phase]
+		                    ) and Trade[QA_Master_Flag] = "N"
+		                    then "NOT_APPLICABLE"
+		
+		                    else if Trade[QA_Master_Flag] <> "Y"
+		                    then "REVIEW"
+		
+		                    else if OpenTime = null
+		                        or List.IsEmpty(Currencies)
+		                    then "REVIEW"
+		
+		                    else if MatchCount > 1
+		                    then "REVIEW"
+		
+		                    else if MatchCount = 0
+		                    then
+		                        if Trade[v5_News_Deduction] = 0
+		                        then "NOT_APPLICABLE"
+		                        else "REVIEW"
+		
+		                    else if Trade[v5_News_Event_ID] <> ExpectedID
+		                    then "REVIEW"
+		
+		                    else if CloseTime = null
+		                        or Trade[v5_Net_PnL] = null
+		                        or Trade[v5_News_Deduction] = null
+		                    then "REVIEW"
+		
+		                    else if ExpectedException = "Y"
+		                    then
+		                        if Trade[v5_News_Deduction] = 0
+		                        then "PASS"
+		                        else "FAIL"
+		
+		                    else if ExpectedException = "N"
+		                    then
+		                        if Number.Abs(
+		                            Trade[v5_News_Deduction] -
+		                            List.Max({0, Trade[v5_Net_PnL]})
+		                        ) <= 0.01
+		                        then "PASS"
+		                        else "FAIL"
+		
+		                    else "REVIEW"
+		
+		            in
+		                [
+		                    QA_Matched_Event_Count = MatchCount,
+		                    QA_Expected_News_ID = ExpectedID,
+		                    QA_Expected_5H_Exception = ExpectedException,
+		                    QA_News_Timing = TimingStatus,
+		                    QA_5H_Exception = ExceptionStatus
+		                ],
+		        type record
+		    ),
+		
+		    Expanded = Table.ExpandRecordColumn(
+		        NewsValidation,
+		        "News_QA_Details",
+		        {
+		            "QA_Matched_Event_Count",
+		            "QA_Expected_News_ID",
+		            "QA_Expected_5H_Exception",
+		            "QA_News_Timing",
+		            "QA_5H_Exception"
+		        }
+		    ),
+		
+		    Result = Table.AddColumn(
+		        Expanded,
+		        "QA_News_Model_Status",
+		        each
+		            if List.Contains(
+		                {
+		                    [QA_News_Preliminary_Status],
+		                    [QA_News_Timing],
+		                    [QA_5H_Exception]
+		                },
+		                "FAIL"
+		            )
+		            then "FAIL"
+		
+		            else if List.Contains(
+		                {
+		                    [QA_News_Preliminary_Status],
+		                    [QA_News_Timing],
+		                    [QA_5H_Exception]
+		                },
+		                "REVIEW"
+		            )
+		            then "REVIEW"
+		
+		            else "PASS",
+		        type text
+		    )
+		in
+		    Result
+	lineageTag: 18fb69b4-79e3-4a53-a4c5-6f56b7b0da36
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Commission_Validation =
+		let
+		    Source = Trades,
+		    #"Added Custom" = Table.AddColumn(Source, "QA_Expected_Commission", each if [Volume] = null or [v5_Commission_Rate] = null then
+		    null
+		else
+		    Number.Round(
+		        -[Volume] * [v5_Commission_Rate],
+		        2
+		    )),
+		    #"Added Custom1" = Table.AddColumn(#"Added Custom", "QA_Commission_Status", each if [QA_Expected_Commission] = null
+		    or [v5_Commission] = null then
+		    "REVIEW"
+		else if Number.Abs(
+		    [v5_Commission] - [QA_Expected_Commission]
+		) < 0.005 then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type" = Table.TransformColumnTypes(#"Added Custom1",{{"QA_Commission_Status", type text}}),
+		    #"Added Custom2" = Table.AddColumn(#"Changed Type", "QA_Expected_Net_PnL", each if [Gross_PnL] = null
+		    or [v5_Commission] = null
+		    or [Swap] = null then
+		    null
+		else
+		    Number.Round(
+		        [Gross_PnL] + [v5_Commission] + [Swap],
+		        2
+		    )),
+		    #"Added Custom3" = Table.AddColumn(#"Added Custom2", "QA_Net_PnL_Status", each if [QA_Expected_Net_PnL] = null
+		    or [v5_Net_PnL] = null then
+		    "REVIEW"
+		else if Number.Abs(
+		    [v5_Net_PnL] - [QA_Expected_Net_PnL]
+		) < 0.005 then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type1" = Table.TransformColumnTypes(#"Added Custom3",{{"QA_Net_PnL_Status", type text}}),
+		    #"Added Custom4" = Table.AddColumn(#"Changed Type1", "QA_Expected_Closed_Adjustment", each if [Trade_Status] = "CLOSED"
+		    and [v5_Net_PnL] <> null
+		    and [Net_PnL] <> null then
+		    Number.Round(
+		        [v5_Net_PnL] - [Net_PnL],
+		        2
+		    )
+		else
+		    null),
+		    #"Changed Type2" = Table.TransformColumnTypes(#"Added Custom4",{{"QA_Expected_Closed_Adjustment", type number}}),
+		    #"Added Custom5" = Table.AddColumn(#"Changed Type2", "QA_Closed_Adjustment_Status", each if [Trade_Status] <> "CLOSED" then
+		    "NOT_APPLICABLE"
+		else if [QA_Expected_Closed_Adjustment] = null
+		    or [v5_Closed_Adjustment] = null then
+		    "REVIEW"
+		else if Number.Abs(
+		    [v5_Closed_Adjustment] -
+		    [QA_Expected_Closed_Adjustment]
+		) < 0.005 then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type3" = Table.TransformColumnTypes(#"Added Custom5",{{"QA_Closed_Adjustment_Status", type text}})
+		in
+		    #"Changed Type3"
+	lineageTag: 44e287d6-8bb4-4b4f-99b5-998826aae16f
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Leverage_Validation =
+		let
+		    Source = Trades,
+		    #"Removed Other Columns" = Table.SelectColumns(Source,{"Instrument", "v5_Leverage", "v5_Leverage_Basis"}),
+		    #"Removed Duplicates" = Table.Distinct(#"Removed Other Columns"),
+		    #"Added Custom" = Table.AddColumn(#"Removed Duplicates", "QA_Expected_Leverage", each if List.Contains(
+		    {"EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD"},
+		    [Instrument]
+		) then 100
+		else if [Instrument] = "XAUUSD" then 30
+		else if List.Contains(
+		    {"NAS100", "US30"},
+		    [Instrument]
+		) then 20
+		else null),
+		    #"Changed Type" = Table.TransformColumnTypes(#"Added Custom",{{"QA_Expected_Leverage", Int64.Type}}),
+		    #"Added Custom1" = Table.AddColumn(#"Changed Type", "QA_Leverage_Status", each if [QA_Expected_Leverage] = null
+		    or [v5_Leverage] = null then "REVIEW"
+		else if [v5_Leverage] = [QA_Expected_Leverage]
+		then "PASS"
+		else "FAIL")
+		in
+		    #"Added Custom1"
+	lineageTag: c64d474e-aef6-4aca-b5e2-344304f0bf5c
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Daily_Risk_Validation =
+		let
+		    Source = Daily_Risk,
+		
+		    Baseline = Table.AddColumn(
+		        Source,
+		        "QA_Expected_Daily_Baseline",
+		        each if [Opening_Balance] = null
+		            or [Opening_Equity] = null
+		        then null
+		        else List.Max({
+		            [Opening_Balance],
+		            [Opening_Equity]
+		        }),
+		        type number
+		    ),
+		
+		    BaselineStatus = Table.AddColumn(
+		        Baseline,
+		        "QA_Daily_Baseline_Status",
+		        each if [QA_Expected_Daily_Baseline] = null
+		            or [Daily_Baseline] = null
+		        then "REVIEW"
+		        else if Number.Abs(
+		            [Daily_Baseline] -
+		            [QA_Expected_Daily_Baseline]
+		        ) < 0.005
+		        then "PASS"
+		        else "FAIL",
+		        type text
+		    ),
+		
+		    LossAmount = Table.AddColumn(
+		        BaselineStatus,
+		        "QA_Expected_Daily_Loss_Amount",
+		        each if [Daily_Baseline] = null
+		            or [DailyLossPct] = null
+		        then null
+		        else [Daily_Baseline] * [DailyLossPct] / 100,
+		        type number
+		    ),
+		
+		    LossStatus = Table.AddColumn(
+		        LossAmount,
+		        "QA_Daily_Loss_Amount_Status",
+		        each if [QA_Expected_Daily_Loss_Amount] = null
+		            or [Daily_Loss_Amount] = null
+		        then "REVIEW"
+		        else if Number.Round(
+		            Number.Abs(
+		                [Daily_Loss_Amount] -
+		                [QA_Expected_Daily_Loss_Amount]
+		            ), 8
+		        ) <= 0.005
+		        then "PASS"
+		        else "FAIL",
+		        type text
+		    ),
+		
+		    EquityFloor = Table.AddColumn(
+		        LossStatus,
+		        "QA_Expected_Daily_Equity_Floor",
+		        each if [Daily_Baseline] = null
+		            or [Daily_Loss_Amount] = null
+		        then null
+		        else Number.Round(
+		            [Daily_Baseline] - [Daily_Loss_Amount],
+		            2
+		        ),
+		        type number
+		    ),
+		
+		    FloorStatus = Table.AddColumn(
+		        EquityFloor,
+		        "QA_Daily_Equity_Floor_Status",
+		        each if [QA_Expected_Daily_Equity_Floor] = null
+		            or [Daily_Equity_Floor] = null
+		        then "REVIEW"
+		        else if Number.Abs(
+		            [Daily_Equity_Floor] -
+		            [QA_Expected_Daily_Equity_Floor]
+		        ) < 0.005
+		        then "PASS"
+		        else "FAIL",
+		        type text
+		    ),
+		
+		    ExpectedBreach = Table.AddColumn(
+		        FloorStatus,
+		        "QA_Expected_Daily_Loss_Breach",
+		        each if [Min_Intraday_Equity] = null
+		            or [Daily_Equity_Floor] = null
+		        then null
+		        else if [Min_Intraday_Equity] <= [Daily_Equity_Floor]
+		        then "Y"
+		        else "N",
+		        type text
+		    ),
+		
+		    BreachStatus = Table.AddColumn(
+		        ExpectedBreach,
+		        "QA_Daily_Loss_Breach_Status",
+		        each if [QA_Expected_Daily_Loss_Breach] = null
+		            or [Daily_Loss_Breach] = null
+		        then "REVIEW"
+		        else if [QA_Expected_Daily_Loss_Breach] =
+		            [Daily_Loss_Breach]
+		        then "PASS"
+		        else "FAIL",
+		        type text
+		    ),
+		    #"Merged Queries" = Table.NestedJoin(BreachStatus, {"Account_ID"}, Accounts, {"Account_ID"}, "Accounts", JoinKind.LeftOuter),
+		    #"Expanded Accounts" = Table.ExpandTableColumn(#"Merged Queries", "Accounts", {"Account_ID", "Initial_Capital", "MaxLossPct", "Max_Loss_Floor"}, {"Accounts.Account_ID", "Accounts.Initial_Capital", "Accounts.MaxLossPct", "Accounts.Max_Loss_Floor"}),
+		    #"Added Custom" = Table.AddColumn(#"Expanded Accounts", "QA_Expected_Max_Loss_Floor", each if [Accounts.Initial_Capital] = null
+		    or [Accounts.MaxLossPct] = null then
+		    null
+		else
+		    Number.Round(
+		        [Accounts.Initial_Capital] *
+		        (1 - [Accounts.MaxLossPct] / 100),
+		        2
+		    )),
+		    #"Changed Type" = Table.TransformColumnTypes(#"Added Custom",{{"QA_Expected_Max_Loss_Floor", type number}}),
+		    #"Added Custom1" = Table.AddColumn(#"Changed Type", "QA_Max_Loss_Floor_Status", each if [QA_Expected_Max_Loss_Floor] = null
+		    or [Max_Loss_Floor] = null
+		    or [Accounts.Max_Loss_Floor] = null then
+		    "REVIEW"
+		else if Number.Abs(
+		    [Max_Loss_Floor] -
+		    [QA_Expected_Max_Loss_Floor]
+		) < 0.005
+		and Number.Abs(
+		    [Accounts.Max_Loss_Floor] -
+		    [QA_Expected_Max_Loss_Floor]
+		) < 0.005 then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type1" = Table.TransformColumnTypes(#"Added Custom1",{{"QA_Max_Loss_Floor_Status", type text}}),
+		    #"Added Custom2" = Table.AddColumn(#"Changed Type1", "QA_Expected_Max_Loss_Breach", each if [Min_Intraday_Equity] = null
+		    or [QA_Expected_Max_Loss_Floor] = null then
+		    null
+		else if [Min_Intraday_Equity] <= [QA_Expected_Max_Loss_Floor] then
+		    "Y"
+		else
+		    "N"),
+		    #"Changed Type2" = Table.TransformColumnTypes(#"Added Custom2",{{"QA_Expected_Max_Loss_Breach", type text}}),
+		    #"Added Custom3" = Table.AddColumn(#"Changed Type2", "QA_Max_Loss_Breach_Status", each if [QA_Expected_Max_Loss_Breach] = null
+		    or [Max_Loss_Breach] = null then
+		    "REVIEW"
+		else if [QA_Expected_Max_Loss_Breach] = [Max_Loss_Breach] then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type3" = Table.TransformColumnTypes(#"Added Custom3",{{"QA_Max_Loss_Breach_Status", type text}}),
+		    #"Added Custom4" = Table.AddColumn(#"Changed Type3", "QA_Expected_Max_Loss_Buffer", each if [Min_Intraday_Equity] = null
+		    or [QA_Expected_Max_Loss_Floor] = null then
+		    null
+		else
+		    Number.Round(
+		        [Min_Intraday_Equity] -
+		        [QA_Expected_Max_Loss_Floor],
+		        2
+		    )),
+		    #"Changed Type4" = Table.TransformColumnTypes(#"Added Custom4",{{"QA_Expected_Max_Loss_Buffer", type number}}),
+		    #"Added Custom5" = Table.AddColumn(#"Changed Type4", "QA_Max_Loss_Buffer_Status", each if [QA_Expected_Max_Loss_Buffer] = null
+		    or [Min_Overall_Loss_Buffer] = null then
+		    "REVIEW"
+		else if Number.Abs(
+		    [QA_Expected_Max_Loss_Buffer] -
+		    [Min_Overall_Loss_Buffer]
+		) < 0.005 then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type5" = Table.TransformColumnTypes(#"Added Custom5",{{"QA_Max_Loss_Buffer_Status", type text}}),
+		    #"Added Custom6" = Table.AddColumn(#"Changed Type5", "QA_Expected_Max_Loss_Utilisation_Pct", each if [Accounts.Initial_Capital] = null
+		    or [Min_Intraday_Equity] = null
+		    or [QA_Expected_Max_Loss_Floor] = null then
+		    null
+		else if [Accounts.Initial_Capital] <= [QA_Expected_Max_Loss_Floor] then
+		    null
+		else
+		    Number.Round(
+		        List.Max({
+		            0,
+		            [Accounts.Initial_Capital] - [Min_Intraday_Equity]
+		        }) /
+		        ([Accounts.Initial_Capital] - [QA_Expected_Max_Loss_Floor]) * 100,
+		        2
+		    )),
+		    #"Changed Type6" = Table.TransformColumnTypes(#"Added Custom6",{{"QA_Expected_Max_Loss_Utilisation_Pct", type number}}),
+		    #"Added Custom7" = Table.AddColumn(#"Changed Type6", "QA_Max_Loss_Utilisation_Status", each if [QA_Expected_Max_Loss_Utilisation_Pct] = null
+		    or [Peak_Max_Loss_Utilisation_Pct] = null then
+		    "REVIEW"
+		else if Number.Abs(
+		    [QA_Expected_Max_Loss_Utilisation_Pct] -
+		    [Peak_Max_Loss_Utilisation_Pct]
+		) < 0.005 then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type7" = Table.TransformColumnTypes(#"Added Custom7",{{"QA_Max_Loss_Utilisation_Status", type text}}),
+		    #"Added Custom8" = Table.AddColumn(#"Changed Type7", "QA_Max_Loss_Utilisation_Difference", each Number.Round(
+		    [Peak_Max_Loss_Utilisation_Pct] -
+		    [QA_Expected_Max_Loss_Utilisation_Pct],
+		    6
+		)),
+		    #"Changed Type8" = Table.TransformColumnTypes(#"Added Custom8",{{"QA_Max_Loss_Utilisation_Difference", type number}}),
+		    #"Added Custom9" = Table.AddColumn(#"Changed Type8", "QA_Max_Loss_Raw_Utilisation", each if [Accounts.Initial_Capital] = null
+		    or [Min_Intraday_Equity] = null
+		    or [QA_Expected_Max_Loss_Floor] = null then
+		    null
+		else if [Accounts.Initial_Capital] <= [QA_Expected_Max_Loss_Floor] then
+		    null
+		else
+		    List.Max({
+		        0,
+		        [Accounts.Initial_Capital] - [Min_Intraday_Equity]
+		    }) /
+		    ([Accounts.Initial_Capital] - [QA_Expected_Max_Loss_Floor]) * 100),
+		    #"Changed Type9" = Table.TransformColumnTypes(#"Added Custom9",{{"QA_Max_Loss_Raw_Utilisation", type number}}),
+		    #"Added Custom10" = Table.AddColumn(#"Changed Type9", "QA_Max_Loss_Raw_Difference", each if [Peak_Max_Loss_Utilisation_Pct] = null
+		    or [QA_Max_Loss_Raw_Utilisation] = null then
+		    null
+		else
+		    Number.Round(
+		        Number.Abs(
+		            [Peak_Max_Loss_Utilisation_Pct] -
+		            [QA_Max_Loss_Raw_Utilisation]
+		        ),
+		        8
+		    )),
+		    #"Changed Type10" = Table.TransformColumnTypes(#"Added Custom10",{{"QA_Max_Loss_Raw_Difference", type number}}),
+		    #"Added Custom11" = Table.AddColumn(#"Changed Type10", "QA_Max_Loss_Final_Status", each if [QA_Max_Loss_Raw_Difference] = null then
+		    "REVIEW"
+		else if [QA_Max_Loss_Raw_Difference] <= 0.005 then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type11" = Table.TransformColumnTypes(#"Added Custom11",{{"QA_Max_Loss_Final_Status", type text}}),
+		    #"Added Custom12" = Table.AddColumn(#"Changed Type11", "QA_Expected_Daily_Loss_Utilisation_Pct", each if [Daily_Baseline] = null
+		    or [Min_Intraday_Equity] = null
+		    or [Daily_Loss_Amount] = null then
+		    null
+		else if [Daily_Loss_Amount] <= 0 then
+		    null
+		else
+		    List.Max({
+		        0,
+		        [Daily_Baseline] - [Min_Intraday_Equity]
+		    }) / [Daily_Loss_Amount] * 100),
+		    #"Changed Type12" = Table.TransformColumnTypes(#"Added Custom12",{{"QA_Expected_Daily_Loss_Utilisation_Pct", type number}}),
+		    #"Added Custom13" = Table.AddColumn(#"Changed Type12", "QA_Daily_Loss_Utilisation_Status", each if [QA_Expected_Daily_Loss_Utilisation_Pct] = null
+		    or [Peak_Daily_Loss_Utilisation_Pct] = null then
+		    "REVIEW"
+		else if Number.Round(
+		    Number.Abs(
+		        [QA_Expected_Daily_Loss_Utilisation_Pct] -
+		        [Peak_Daily_Loss_Utilisation_Pct]
+		    ),
+		    8
+		) <= 0.005 then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type13" = Table.TransformColumnTypes(#"Added Custom13",{{"QA_Daily_Loss_Utilisation_Status", type text}}),
+		    #"Added Custom14" = Table.AddColumn(#"Changed Type13", "QA_Expected_Peak_Daily_Loss", each if [Daily_Baseline] = null
+		    or [Min_Intraday_Equity] = null then
+		    null
+		else
+		    Number.Round(
+		        List.Max({
+		            0,
+		            [Daily_Baseline] - [Min_Intraday_Equity]
+		        }),
+		        2
+		    )),
+		    #"Changed Type14" = Table.TransformColumnTypes(#"Added Custom14",{{"QA_Expected_Peak_Daily_Loss", type number}}),
+		    #"Added Custom15" = Table.AddColumn(#"Changed Type14", "QA_Peak_Daily_Loss_Status", each if [QA_Expected_Peak_Daily_Loss] = null
+		    or [Peak_Daily_Loss_Used] = null then
+		    "REVIEW"
+		else if Number.Abs(
+		    [QA_Expected_Peak_Daily_Loss] -
+		    [Peak_Daily_Loss_Used]
+		) < 0.005 then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type15" = Table.TransformColumnTypes(#"Added Custom15",{{"QA_Peak_Daily_Loss_Status", type text}}),
+		    #"Added Custom16" = Table.AddColumn(#"Changed Type15", "QA_Expected_Near_Breach", each if [Daily_Loss_Breach] = "Y"
+		    or [Max_Loss_Breach] = "Y" then "N"
+		else if [Peak_Daily_Loss_Utilisation_Pct] >= 80
+		    or [Peak_Max_Loss_Utilisation_Pct] >= 75 then "Y"
+		else "N"),
+		    #"Changed Type16" = Table.TransformColumnTypes(#"Added Custom16",{{"QA_Expected_Near_Breach", type text}}),
+		    #"Added Custom17" = Table.AddColumn(#"Changed Type16", "QA_Near_Breach_Status", each if [QA_Expected_Near_Breach] = null
+		    or [Near_Breach_Flag] = null then
+		    "REVIEW"
+		else if [QA_Expected_Near_Breach] = [Near_Breach_Flag] then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type17" = Table.TransformColumnTypes(#"Added Custom17",{{"QA_Near_Breach_Status", type text}}),
+		    #"Added Custom18" = Table.AddColumn(#"Changed Type17", "QA_Expected_Striking_Applicable", each if [Account_Phase] = null
+		    or [Accounts.Initial_Capital] = null then null
+		else if [Account_Phase] = "Master"
+		    and [Accounts.Initial_Capital] > 25000 then "Y"
+		else "N"),
+		    #"Changed Type18" = Table.TransformColumnTypes(#"Added Custom18",{{"QA_Expected_Striking_Applicable", type text}}),
+		    #"Added Custom19" = Table.AddColumn(#"Changed Type18", "QA_Striking_Applicability_Status", each if [QA_Expected_Striking_Applicable] = null
+		    or [Striking_System_Applicable] = null then
+		    "REVIEW"
+		else if [QA_Expected_Striking_Applicable]
+		    = [Striking_System_Applicable] then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type19" = Table.TransformColumnTypes(#"Added Custom19",{{"QA_Striking_Applicability_Status", type text}}),
+		    #"Added Custom20" = Table.AddColumn(#"Changed Type19", "QA_Striking_Data_Coverage", each if [QA_Expected_Striking_Applicable] = "N" then
+		    "NOT_APPLICABLE"
+		else if [QA_Expected_Striking_Applicable] = "Y" then
+		    if [Peak_Trade_Idea_Loss_Pct] = null then
+		        "REVIEW"
+		    else
+		        "PASS"
+		else
+		    "REVIEW"),
+		    #"Changed Type20" = Table.TransformColumnTypes(#"Added Custom20",{{"QA_Striking_Data_Coverage", type text}}),
+		    #"Added Custom21" = Table.AddColumn(#"Changed Type20", "QA_Strike_Eligibility_Status", each if [QA_Expected_Striking_Applicable] = null
+		    or [Strikes_Issued_Today] = null then
+		    "REVIEW"
+		else if [QA_Expected_Striking_Applicable] = "N"
+		    and [Strikes_Issued_Today] <> 0 then
+		    "FAIL"
+		else
+		    "PASS"),
+		    #"Changed Type21" = Table.TransformColumnTypes(#"Added Custom21",{{"QA_Strike_Eligibility_Status", type text}}),
+		    #"Added Custom22" = let
+		    Base = #"Changed Type21",
+		
+		    Evidence = Table.Buffer(
+		        Table.SelectColumns(
+		            QA_Strike_Evidence_v6,
+		            {
+		                "Daily_Risk_ID",
+		                "QA_Policy_Scope_v6",
+		                "QA_Applicable_v6",
+		                "QA_Threshold_Pct_v6",
+		                "QA_Issued_Status_v6",
+		                "QA_Missing_Status_v6"
+		            }
+		        )
+		    ),
+		
+		    Joined = Table.NestedJoin(
+		        Base,
+		        {"Daily_Risk_ID"},
+		        Evidence,
+		        {"Daily_Risk_ID"},
+		        "V6Audit",
+		        JoinKind.LeftOuter
+		    ),
+		
+		    Checked = Table.Buffer(
+		        Table.AddColumn(
+		            Joined,
+		            "V6_Match_Count",
+		            each Table.RowCount([V6Audit]),
+		            Int64.Type
+		        )
+		    ),
+		
+		    Verified =
+		        if Table.RowCount(Checked) = 5025
+		            and List.AllTrue(
+		                List.Transform(
+		                    Checked[V6_Match_Count],
+		                    each _ = 1
+		                )
+		            )
+		        then Checked
+		        else error "Daily risk population or key mismatch.",
+		
+		    Expanded = Table.ExpandTableColumn(
+		        Verified,
+		        "V6Audit",
+		        {
+		            "QA_Policy_Scope_v6",
+		            "QA_Applicable_v6",
+		            "QA_Threshold_Pct_v6",
+		            "QA_Issued_Status_v6",
+		            "QA_Missing_Status_v6"
+		        },
+		        {
+		            "QA_Policy_Scope_v6",
+		            "QA_Applicable_v6",
+		            "QA_Threshold_Pct_v6",
+		            "QA_Strike_Threshold_Status",
+		            "QA_Missing_Status_v6"
+		        }
+		    ),
+		
+		    Result = Table.RemoveColumns(
+		        Expanded,
+		        {"V6_Match_Count"}
+		    )
+		in
+		    Result,
+		    #"Changed Type22" = Table.TransformColumnTypes(#"Added Custom22",{{"QA_Strike_Threshold_Status", type text}}),
+		    #"Added Custom23" = Table.AddColumn(#"Changed Type22", "QA_Missing_Strike_Check", each [QA_Missing_Status_v6], type text),
+		    #"Changed Type23" = Table.TransformColumnTypes(#"Added Custom23",{{"QA_Missing_Strike_Check", type text}})
+		in
+		    #"Changed Type23"
+	lineageTag: a9d9512e-2d08-4a57-80a5-6bb39db0abc5
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Daily_Loss_Debug =
+		let
+		    Source = QA_Daily_Risk_Validation,
+		    #"Removed Columns" = Table.RemoveColumns(Source,{"Account_ID", "Trading_Date_Platform", "Account_Phase"}),
+		    #"Removed Other Columns" = Table.SelectColumns(#"Removed Columns",{"Daily_Risk_ID", "Daily_Baseline", "DailyLossPct", "Daily_Loss_Amount", "QA_Expected_Daily_Loss_Amount"}),
+		    #"Added Custom" = Table.AddColumn(#"Removed Other Columns", "QA_Daily_Loss_Difference", each Number.Round(
+		    [Daily_Loss_Amount] -
+		    [QA_Expected_Daily_Loss_Amount],
+		    4
+		)),
+		    #"Changed Type" = Table.TransformColumnTypes(#"Added Custom",{{"QA_Daily_Loss_Difference", type number}}),
+		    #"Added Custom1" = Table.AddColumn(#"Changed Type", "QA_Alternative_Rounding", each Number.Round(
+		    [Daily_Baseline] * [DailyLossPct] / 100,
+		    2,
+		    RoundingMode.AwayFromZero
+		)),
+		    #"Changed Type1" = Table.TransformColumnTypes(#"Added Custom1",{{"QA_Alternative_Rounding", type number}}),
+		    #"Added Custom2" = Table.AddColumn(#"Changed Type1", "QA_Alternative_Rounding_Status", each if [QA_Alternative_Rounding] = null
+		    or [Daily_Loss_Amount] = null then
+		    "REVIEW"
+		else if Number.Abs(
+		    [Daily_Loss_Amount] -
+		    [QA_Alternative_Rounding]
+		) < 0.005 then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type2" = Table.TransformColumnTypes(#"Added Custom2",{{"QA_Alternative_Rounding_Status", type text}}),
+		    #"Added Custom3" = Table.AddColumn(#"Changed Type2", "QA_Decimal_Precision_Amount", each Number.Round(
+		    Value.Divide(
+		        Value.Multiply(
+		            [Daily_Baseline],
+		            [DailyLossPct],
+		            Precision.Decimal
+		        ),
+		        100,
+		        Precision.Decimal
+		    ),
+		    2,
+		    RoundingMode.ToEven
+		)),
+		    #"Changed Type3" = Table.TransformColumnTypes(#"Added Custom3",{{"QA_Decimal_Precision_Amount", type number}}),
+		    #"Added Custom4" = Table.AddColumn(#"Changed Type3", "QA_Decimal_Precision_Status", each if [QA_Decimal_Precision_Amount] = null
+		    or [Daily_Loss_Amount] = null then
+		    "REVIEW"
+		else if Number.Abs(
+		    [Daily_Loss_Amount] -
+		    [QA_Decimal_Precision_Amount]
+		) < 0.005 then
+		    "PASS"
+		else
+		    "FAIL"),
+		    #"Changed Type4" = Table.TransformColumnTypes(#"Added Custom4",{{"QA_Decimal_Precision_Status", type text}})
+		in
+		    #"Changed Type4"
+	lineageTag: 629aa810-3e26-42d8-9f5f-3fcdb284d3e7
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Strike_Evidence_v6 =
+		let
+		    Policy = Table.SelectRows(Policy_Versions, each [Policy_ID] = "POL-012"),
+		    VersionOK = Table.RowCount(Policy) = 1 and
+		        (try Number.From(Policy{0}[Policy_Version]) otherwise null) = 1.2,
+		    Rules = if VersionOK then
+		        [Cut = #date(2026, 9, 28), Legacy = 1.2, OnDemand = 1.0, Size = 25000]
+		        else error "Expected the v6 workbook with POL-012 version 1.2.",
+		    Accts = Table.Buffer(Table.SelectColumns(Accounts, {"Account_ID", "Parent_Account_ID",
+		        "Phase", "Profit_Target_Pct", "Model_Name", "Account_Size", "Reward_Cycle",
+		        "v5_Purchase_Date_Proxy"})),
+		    AccountMap = Record.FromList(Table.ToRecords(Accts), Accts[Account_ID]),
+		    Lookup = (id as nullable text) as nullable record =>
+		        if id = null then null else Record.FieldOrDefault(AccountMap, id, null),
+		    ByDay = Table.SelectColumns(Daily_Risk, {"Daily_Risk_ID", "Account_ID",
+		        "Trading_Date_Platform", "Peak_Trade_Idea_Loss_Pct", "Strikes_Issued_Today"}),
+		    Classified = Table.AddColumn(ByDay, "Evidence", each
+		        let
+		            acct = Lookup([Account_ID]),
+		            phase = try acct[Phase] otherwise null,
+		            parent = try Lookup(acct[Parent_Account_ID]) otherwise null,
+		            root = try Lookup(parent[Parent_Account_ID]) otherwise null,
+		            target = try Number.From(root[Profit_Target_Pct]) otherwise null,
+		            size = try Number.From(acct[Account_Size]) otherwise null,
+		            proxy = try Date.From(acct[v5_Purchase_Date_Proxy]) otherwise null,
+		            day = try Date.From([Trading_Date_Platform]) otherwise null,
+		            peak = try Number.From([Peak_Trade_Idea_Loss_Pct]) otherwise null,
+		            issued = try Number.From([Strikes_Issued_Today]) otherwise null,
+		            cycle = try acct[Reward_Cycle] otherwise null,
+		            sc = if List.Contains({"Phase 1","Phase 2"},phase) then "EVALUATION"
+		                else if phase <> "Master" or acct[Model_Name] <> "2 Step Standard"
+		                    or target <> 8 or size = null or proxy = null
+		                    or not List.Contains({"Weekly","Bi-Weekly","On Demand"},cycle)
+		                    then "MODEL_REVIEW"
+		                else if cycle = "On Demand" then
+		                    if size > Rules[Size] and proxy < Rules[Cut] then "ON_DEMAND_OVERLAP"
+		                    else "ON_DEMAND"
+		                else if size <= Rules[Size] then "OUT_OF_SCOPE"
+		                else if proxy < Rules[Cut] then "LEGACY_CANDIDATE" else "CURRENT_CANDIDATE",
+		            outside = List.Contains({"EVALUATION","OUT_OF_SCOPE"},sc),
+		            cohortUnknown = List.Contains({"LEGACY_CANDIDATE","CURRENT_CANDIDATE"},sc)
+		                and (day = null or day >= Rules[Cut]),
+		            overlap = sc = "ON_DEMAND_OVERLAP",
+		            applicable = if outside then "N"
+		                else if sc = "MODEL_REVIEW" or cohortUnknown then "REVIEW" else "Y",
+		            t = if applicable <> "Y" or overlap then null
+		                else if sc = "ON_DEMAND" then Rules[OnDemand] else Rules[Legacy],
+		            base = if issued = null or issued < 0 or day = null then "REVIEW"
+		                else if outside then (if issued = 0 then "NOT_APPLICABLE" else "FAIL")
+		                else if applicable = "REVIEW" or peak = null then "REVIEW"
+		                else if overlap then
+		                    (if (peak < Rules[OnDemand] and issued = 0)
+		                        or (peak >= Rules[Legacy] and issued > 0) then "PASS" else "REVIEW")
+		                else if issued > 0 and peak < t then "FAIL" else "PASS",
+		            missing = if base <> "PASS" then base
+		                else if t <> null and issued = 0 and peak >= t then "REVIEW"
+		                else "PASS"
+		        in [QA_Policy_Scope_v6=sc, QA_Applicable_v6=applicable,
+		            QA_Threshold_Pct_v6=t, QA_Issued_Status_v6=base, QA_Missing_Status_v6=missing]),
+		    Fields = {"QA_Policy_Scope_v6","QA_Applicable_v6","QA_Threshold_Pct_v6",
+		        "QA_Issued_Status_v6","QA_Missing_Status_v6"},
+		    Expanded = Table.ExpandRecordColumn(Classified,"Evidence",Fields,Fields),
+		    Typed = Table.TransformColumnTypes(Expanded, {{"QA_Threshold_Pct_v6",type number},
+		        {"QA_Applicable_v6",type text},{"QA_Policy_Scope_v6",type text},
+		        {"QA_Issued_Status_v6",type text},{"QA_Missing_Status_v6",type text}})
+		in
+		    Typed
+	lineageTag: c0b4c250-7d8e-40d2-ae37-d20e12bedd90
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Account_Lifecycle_Validation =
+		let
+		    Source = Table.Buffer(Accounts),
+		
+		    ParentLookup = Table.SelectColumns(
+		        Source,
+		        {"Account_ID", "Phase", "Trader_ID"}
+		    ),
+		
+		    Joined = Table.NestedJoin(
+		        Source,
+		        {"Parent_Account_ID"},
+		        ParentLookup,
+		        {"Account_ID"},
+		        "Parent_Details",
+		        JoinKind.LeftOuter
+		    ),
+		
+		    Expanded = Table.ExpandTableColumn(
+		        Joined,
+		        "Parent_Details",
+		        {"Account_ID", "Phase", "Trader_ID"},
+		        {"QA_Parent_ID", "QA_Parent_Phase", "QA_Parent_Trader_ID"}
+		    ),
+		
+		    LifecycleCheck = Table.AddColumn(
+		        Expanded,
+		        "QA_Lifecycle_Status",
+		        each
+		            if [Phase] = "Phase 1" then
+		                if [Parent_Account_ID] = null then "PASS"
+		                else "FAIL"
+		            else if [Phase] = "Phase 2" then
+		                if [QA_Parent_ID] <> null
+		                    and [QA_Parent_Phase] = "Phase 1"
+		                    and [Trader_ID] = [QA_Parent_Trader_ID]
+		                then "PASS"
+		                else "FAIL"
+		            else if [Phase] = "Master" then
+		                if [QA_Parent_ID] <> null
+		                    and [QA_Parent_Phase] = "Phase 2"
+		                    and [Trader_ID] = [QA_Parent_Trader_ID]
+		                then "PASS"
+		                else "FAIL"
+		            else "REVIEW",
+		        type text
+		    ),
+		
+		    PromotionLookup = Table.Buffer(
+		        Table.SelectColumns(
+		            Source,
+		            {
+		                "Account_ID",
+		                "Initial_Capital",
+		                "Final_Balance",
+		                "Profit_Target_Pct",
+		                "Qualifying_Trading_Days",
+		                "v5_Min_Trading_Days",
+		                "Account_Status",
+		                "End_Date"
+		            }
+		        )
+		    ),
+		
+		    PromotionJoined = Table.NestedJoin(
+		        LifecycleCheck,
+		        {"Parent_Account_ID"},
+		        PromotionLookup,
+		        {"Account_ID"},
+		        "Promotion_Details",
+		        JoinKind.LeftOuter
+		    ),
+		
+		    PromotionExpanded = Table.ExpandTableColumn(
+		        PromotionJoined,
+		        "Promotion_Details",
+		        {
+		            "Initial_Capital",
+		            "Final_Balance",
+		            "Profit_Target_Pct",
+		            "Qualifying_Trading_Days",
+		            "v5_Min_Trading_Days",
+		            "Account_Status",
+		            "End_Date"
+		        },
+		        {
+		            "QA_Parent_Initial_Capital",
+		            "QA_Parent_Final_Balance",
+		            "QA_Parent_Profit_Target_Pct",
+		            "QA_Parent_Qualifying_Days",
+		            "QA_Parent_Min_Days",
+		            "QA_Parent_Account_Status",
+		            "QA_Parent_End_Date"
+		        }
+		    ),
+		
+		    ParentProfit = Table.AddColumn(
+		        PromotionExpanded,
+		        "QA_Parent_Actual_Profit_Pct",
+		        each
+		            try
+		                if [QA_Parent_Initial_Capital] > 0 then
+		                    (
+		                        [QA_Parent_Final_Balance]
+		                        - [QA_Parent_Initial_Capital]
+		                    )
+		                    / [QA_Parent_Initial_Capital] * 100
+		                else null
+		            otherwise null,
+		        type nullable number
+		    ),
+		
+		    ProfitTargetCheck = Table.AddColumn(
+		        ParentProfit,
+		        "QA_Promotion_Profit_Status",
+		        each
+		            if [Phase] = "Phase 1" then "NOT_APPLICABLE"
+		            else if [QA_Lifecycle_Status] <> "PASS" then "REVIEW"
+		            else if [QA_Parent_Actual_Profit_Pct] = null
+		                or [QA_Parent_Profit_Target_Pct] = null
+		            then "REVIEW"
+		            else if [QA_Parent_Actual_Profit_Pct]
+		                >= [QA_Parent_Profit_Target_Pct]
+		            then "PASS"
+		            else "REVIEW",
+		        type text
+		    ),
+		
+		    TradingDaysCheck = Table.AddColumn(
+		        ProfitTargetCheck,
+		        "QA_Promotion_Min_Days_Status",
+		        each
+		            if [Phase] = "Phase 1" then "NOT_APPLICABLE"
+		            else if [QA_Lifecycle_Status] <> "PASS" then "REVIEW"
+		            else if [QA_Parent_Min_Days] = null
+		                or [QA_Parent_Min_Days] < 0
+		            then "REVIEW"
+		            else if [QA_Parent_Min_Days] = 0 then "PASS"
+		            else if [QA_Parent_Qualifying_Days] = null
+		            then "REVIEW"
+		            else if [QA_Parent_Qualifying_Days]
+		                >= [QA_Parent_Min_Days]
+		            then "PASS"
+		            else "REVIEW",
+		        type text
+		    ),
+		
+		    PromotionDateCheck = Table.AddColumn(
+		        TradingDaysCheck,
+		        "QA_Promotion_Date_Status",
+		        each
+		            if [Phase] = "Phase 1" then "NOT_APPLICABLE"
+		            else if [QA_Lifecycle_Status] <> "PASS" then "REVIEW"
+		            else if [QA_Parent_End_Date] = null
+		                or [Account_Created_Date] = null
+		            then "REVIEW"
+		            else
+		                try
+		                    if Date.From([Account_Created_Date])
+		                        >= Date.From([QA_Parent_End_Date])
+		                    then "PASS"
+		                    else "FAIL"
+		                otherwise "REVIEW",
+		        type text
+		    ),
+		
+		    PromotionSummary = Table.AddColumn(
+		        PromotionDateCheck,
+		        "QA_Promotion_Summary_Status",
+		        each
+		            if [QA_Lifecycle_Status] = "FAIL" then "FAIL"
+		            else if [QA_Lifecycle_Status] <> "PASS" then "REVIEW"
+		            else if [Phase] = "Phase 1" then "NOT_APPLICABLE"
+		            else if [QA_Promotion_Date_Status] = "FAIL" then "FAIL"
+		            else if [QA_Promotion_Profit_Status] = "PASS"
+		                and [QA_Promotion_Min_Days_Status] = "PASS"
+		                and [QA_Promotion_Date_Status] = "PASS"
+		            then "PASS"
+		            else "REVIEW",
+		        type text
+		    ),
+		    parentBreachCheck = let
+		    ParentRiskLookup = Table.Buffer(
+		        Table.SelectColumns(
+		            Accounts,
+		            {
+		                "Account_ID",
+		                "Breach_Code",
+		                "Closure_Reason",
+		                "Outcome_Class"
+		            }
+		        )
+		    ),
+		
+		    JoinedRisk = Table.NestedJoin(
+		        PromotionSummary,
+		        {"Parent_Account_ID"},
+		        ParentRiskLookup,
+		        {"Account_ID"},
+		        "Parent_Risk",
+		        JoinKind.LeftOuter
+		    ),
+		
+		    ExpandedRisk = Table.ExpandTableColumn(
+		        JoinedRisk,
+		        "Parent_Risk",
+		        {
+		            "Breach_Code",
+		            "Closure_Reason",
+		            "Outcome_Class"
+		        },
+		        {
+		            "QA_Parent_Breach_Code",
+		            "QA_Parent_Closure_Reason",
+		            "QA_Parent_Outcome_Class"
+		        }
+		    ),
+		
+		    RiskCheck = Table.AddColumn(
+		        ExpandedRisk,
+		        "QA_Parent_Breach_Status",
+		        each
+		            let
+		                Breach = if [QA_Parent_Breach_Code] = null
+		                    then ""
+		                    else Text.Upper(
+		                        Text.Trim(
+		                            Text.From([QA_Parent_Breach_Code])
+		                        )
+		                    )
+		            in
+		                if [Phase] = "Phase 1"
+		                then "NOT_APPLICABLE"
+		
+		                else if [QA_Lifecycle_Status] <> "PASS"
+		                then "REVIEW"
+		
+		                else if [QA_Parent_Account_Status] = null
+		                then "REVIEW"
+		
+		                else if [QA_Parent_Account_Status] <> "PASSED"
+		                then "FAIL"
+		
+		                else if Breach = ""
+		                then "PASS"
+		
+		                else "REVIEW",
+		        type text
+		    )
+		in
+		    RiskCheck
+		in
+		    parentBreachCheck
+	lineageTag: 17c3ddce-40db-4786-8d38-a44ba54eaa88
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Promotion_Breach_History =
+		let
+		    Source = QA_Account_Lifecycle_Validation,
+		
+		    BreachSource = Table.SelectColumns(
+		        Breach_Log,
+		        {"Breach_ID", "Account_ID", "Breach_Code",
+		         "Severity", "Event_Time_UTC"}
+		    ),
+		
+		    HardBreaches = Table.SelectRows(
+		        BreachSource,
+		        each [Severity] = "HARD_BREACH"
+		    ),
+		
+		    BreachSummary = Table.Group(
+		        HardBreaches,
+		        {"Account_ID"},
+		        {{"QA_Parent_Hard_Breach_Count",
+		          each Table.RowCount(_), Int64.Type}}
+		    ),
+		
+		    Joined = Table.NestedJoin(
+		        Source, {"Parent_Account_ID"},
+		        BreachSummary, {"Account_ID"},
+		        "BreachHistory", JoinKind.LeftOuter
+		    ),
+		
+		    Expanded = Table.ExpandTableColumn(
+		        Joined, "BreachHistory",
+		        {"QA_Parent_Hard_Breach_Count"}
+		    ),
+		
+		    ReplaceNull = Table.ReplaceValue(
+		        Expanded, null, 0,
+		        Replacer.ReplaceValue,
+		        {"QA_Parent_Hard_Breach_Count"}
+		    ),
+		
+		    HistoryCheck = Table.AddColumn(
+		        ReplaceNull,
+		        "QA_Promotion_Breach_History_Status",
+		        each
+		            if [Phase] = "Phase 1"
+		            then "NOT_APPLICABLE"
+		            else if [QA_Parent_ID] = null
+		            then "REVIEW"
+		            else if [QA_Parent_Hard_Breach_Count] > 0
+		            then "FAIL"
+		            else "PASS",
+		        type text
+		    ),
+		
+		    Verified =
+		        if Table.RowCount(HistoryCheck) = 100
+		        and List.Count(
+		            List.Distinct(HistoryCheck[Account_ID])
+		        ) = 100
+		        then HistoryCheck
+		        else error "Unexpected account population",
+		
+		    ChronologyCheck = Table.AddColumn(
+		        Verified,
+		        "QA_Account_Chronology_Status",
+		        each
+		            let
+		                Created = [Account_Created_Date],
+		                FirstTrade = [First_Trade_Date],
+		                EndDate = [End_Date],
+		                ParentEnd = [QA_Parent_End_Date]
+		            in
+		                if Created = null then "REVIEW"
+		                else if FirstTrade <> null
+		                    and FirstTrade < Created then "FAIL"
+		                else if EndDate <> null
+		                    and EndDate < Created then "FAIL"
+		                else if FirstTrade <> null
+		                    and EndDate <> null
+		                    and FirstTrade > EndDate then "FAIL"
+		                else if [Phase] <> "Phase 1"
+		                    and ParentEnd = null then "REVIEW"
+		                else if [Phase] <> "Phase 1"
+		                    and ParentEnd > Created then "FAIL"
+		                else if FirstTrade = null
+		                    and [Trade_Count] > 0 then "REVIEW"
+		                else "PASS",
+		        type text
+		    )
+		in
+		    ChronologyCheck
+	lineageTag: 8b478b8e-9304-49c8-9dc5-3b8c345f39d5
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Trade_Timestamp_Validation =
+		let
+		    Source = Trades,
+		
+		    LegacyDuration = Table.AddColumn(
+		        Source,
+		        "QA_Legacy_Holding_Seconds",
+		        each try Duration.TotalSeconds(
+		            [Close_Time] - [Open_Time]
+		        ) otherwise null,
+		        type number
+		    ),
+		
+		    ModeledDuration = Table.AddColumn(
+		        LegacyDuration,
+		        "QA_Modeled_Holding_Seconds",
+		        each try Duration.TotalSeconds(
+		            [v5_Close_Time_UTC] -
+		            [v5_Open_Time_UTC]
+		        ) otherwise null,
+		        type number
+		    ),
+		
+		    OpenOffset = Table.AddColumn(
+		        ModeledDuration,
+		        "QA_Open_Clock_Offset_Hours",
+		        each try Duration.TotalHours(
+		            [Open_Time] -
+		            [v5_Open_Time_UTC]
+		        ) otherwise null,
+		        type number
+		    ),
+		
+		    CloseOffset = Table.AddColumn(
+		        OpenOffset,
+		        "QA_Close_Clock_Offset_Hours",
+		        each try Duration.TotalHours(
+		            [Close_Time] -
+		            [v5_Close_Time_UTC]
+		        ) otherwise null,
+		        type number
+		    ),
+		
+		    LegacyCheck = Table.AddColumn(
+		        CloseOffset,
+		        "QA_Legacy_Duration_Status",
+		        each
+		            if [QA_Legacy_Holding_Seconds] = null
+		                or [Holding_Seconds] = null
+		            then "REVIEW"
+		            else if [QA_Legacy_Holding_Seconds] < 0
+		                or [Holding_Seconds] < 0
+		            then "FAIL"
+		            else if Number.Abs(
+		                [QA_Legacy_Holding_Seconds] -
+		                [Holding_Seconds]
+		            ) <= 0.001
+		            then "PASS"
+		            else "FAIL",
+		        type text
+		    ),
+		
+		    DurationDifference = Table.AddColumn(
+		        LegacyCheck,
+		        "QA_Modeled_Duration_Difference",
+		        each try
+		            [QA_Modeled_Holding_Seconds] -
+		            [Holding_Seconds]
+		        otherwise null,
+		        type number
+		    ),
+		
+		    ModeledCheck = Table.AddColumn(
+		        DurationDifference,
+		        "QA_Modeled_Duration_Status",
+		        each
+		            if [QA_Modeled_Holding_Seconds] = null
+		                or [QA_Modeled_Duration_Difference] = null
+		            then "REVIEW"
+		            else if [QA_Modeled_Holding_Seconds] < 0
+		            then "FAIL"
+		            else if Number.Abs(
+		                [QA_Modeled_Duration_Difference]
+		            ) <= 0.001
+		            then "PASS"
+		            else "REVIEW",
+		        type text
+		    ),
+		
+		    ClockCheck = Table.AddColumn(
+		        ModeledCheck,
+		        "QA_Clock_Comparison_Status",
+		        each
+		            if [QA_Open_Clock_Offset_Hours] = null
+		                or [QA_Close_Clock_Offset_Hours] = null
+		            then "REVIEW"
+		            else if Number.Abs(
+		                [QA_Open_Clock_Offset_Hours] -
+		                [QA_Close_Clock_Offset_Hours]
+		            ) <= 0.000001
+		            then "CONSISTENT_OFFSET"
+		            else "OFFSET_CHANGE_REVIEW",
+		        type text
+		    ),
+		
+		    FinalCheck = Table.AddColumn(
+		        ClockCheck,
+		        "QA_Trade_Timestamp_Status",
+		        each
+		            if [QA_Legacy_Duration_Status] = "FAIL"
+		                or [QA_Modeled_Duration_Status] = "FAIL"
+		            then "FAIL"
+		            else if [QA_Legacy_Duration_Status] = "PASS"
+		                and [QA_Modeled_Duration_Status] = "PASS"
+		                and [QA_Clock_Comparison_Status] =
+		                    "CONSISTENT_OFFSET"
+		            then "PASS"
+		            else "REVIEW",
+		        type text
+		    ),
+		
+		    Verified =
+		        if Table.RowCount(FinalCheck) = 20647
+		            and List.Count(
+		                List.Distinct(FinalCheck[Trade_ID])
+		            ) = 20647
+		            and not List.Contains(
+		                FinalCheck[Trade_ID], null
+		            )
+		        then FinalCheck
+		        else error "Unexpected trade population or invalid Trade_ID"
+		
+		in
+		    Verified
+	lineageTag: 579f5e61-f4d5-4151-8502-47a55cddc6ff
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_News_Deduction_Reconciliation =
+		let
+		    TradeSource = Table.SelectColumns(
+		        Trades,
+		        {
+		            "Trade_ID",
+		            "Account_ID",
+		            "v5_News_Event_ID",
+		            "v5_News_Deduction"
+		        }
+		    ),
+		
+		    NewsBreaches = Table.SelectRows(
+		        Breach_Log,
+		        each [Breach_Code] = "BR-S01"
+		    ),
+		
+		    SelectedBreaches = Table.SelectColumns(
+		        NewsBreaches,
+		        {
+		            "Trade_ID",
+		            "Account_ID",
+		            "Profit_Adjustment"
+		        }
+		    ),
+		
+		    VerifiedBreaches =
+		        if List.Contains(
+		            SelectedBreaches[Trade_ID], null
+		        )
+		        then error "Missing news breach Trade_ID"
+		        else SelectedBreaches,
+		
+		    LegacySummary = Table.Group(
+		        VerifiedBreaches,
+		        {"Trade_ID", "Account_ID"},
+		        {
+		            {
+		                "QA_Legacy_Breach_Count",
+		                each Table.RowCount(_),
+		                Int64.Type
+		            },
+		            {
+		                "QA_Legacy_News_Deduction",
+		                each -List.Sum(
+		                    List.RemoveNulls(
+		                        [Profit_Adjustment]
+		                    )
+		                ),
+		                type number
+		            }
+		        }
+		    ),
+		
+		    Joined = Table.NestedJoin(
+		        TradeSource,
+		        {"Trade_ID", "Account_ID"},
+		        LegacySummary,
+		        {"Trade_ID", "Account_ID"},
+		        "LegacyNews",
+		        JoinKind.FullOuter
+		    ),
+		
+		    Expanded = Table.ExpandTableColumn(
+		        Joined,
+		        "LegacyNews",
+		        {
+		            "Trade_ID",
+		            "Account_ID",
+		            "QA_Legacy_Breach_Count",
+		            "QA_Legacy_News_Deduction"
+		        },
+		        {
+		            "QA_Legacy_Trade_ID",
+		            "QA_Legacy_Account_ID",
+		            "QA_Legacy_Breach_Count",
+		            "QA_Legacy_News_Deduction"
+		        }
+		    ),
+		
+		    RelevantRecords = Table.SelectRows(
+		        Expanded,
+		        each [QA_Legacy_Breach_Count] <> null
+		            or (
+		                [v5_News_Deduction] <> null
+		                and [v5_News_Deduction] <> 0
+		            )
+		    ),
+		
+		    ReplaceNull = Table.ReplaceValue(
+		        RelevantRecords,
+		        null,
+		        0,
+		        Replacer.ReplaceValue,
+		        {
+		            "QA_Legacy_Breach_Count",
+		            "QA_Legacy_News_Deduction"
+		        }
+		    ),
+		
+		    ModeledAmount = Table.AddColumn(
+		        ReplaceNull,
+		        "QA_Modeled_News_Deduction",
+		        each [v5_News_Deduction],
+		        type number
+		    ),
+		
+		    Difference = Table.AddColumn(
+		        ModeledAmount,
+		        "QA_News_Deduction_Difference",
+		        each
+		            if [QA_Modeled_News_Deduction] = null
+		            then null
+		            else [QA_Modeled_News_Deduction]
+		                - [QA_Legacy_News_Deduction],
+		        type number
+		    ),
+		
+		    Classification = Table.AddColumn(
+		        Difference,
+		        "QA_News_Difference_Type",
+		        each
+		            if [Trade_ID] = null
+		            then "UNMATCHED_TRADE"
+		            else if [QA_News_Deduction_Difference] = null
+		            then "MISSING_AMOUNT"
+		            else if [QA_Legacy_News_Deduction] < 0
+		                or [QA_Modeled_News_Deduction] < 0
+		            then "INVALID_SIGN"
+		            else if Number.Abs(
+		                [QA_News_Deduction_Difference]
+		            ) <= 0.005
+		            then "MATCHED"
+		            else if [QA_Legacy_News_Deduction] > 0
+		                and [QA_Modeled_News_Deduction] = 0
+		            then "LEGACY_ONLY"
+		            else if [QA_Legacy_News_Deduction] = 0
+		                and [QA_Modeled_News_Deduction] > 0
+		            then "MODELED_ONLY"
+		            else "AMOUNT_MISMATCH",
+		        type text
+		    ),
+		
+		    FinalCheck = Table.AddColumn(
+		        Classification,
+		        "QA_News_Reconciliation_Status",
+		        each
+		            if [QA_News_Difference_Type] =
+		                "INVALID_SIGN"
+		            then "FAIL"
+		            else if [QA_News_Difference_Type] =
+		                "MATCHED"
+		            then "PASS"
+		            else "REVIEW",
+		        type text
+		    )
+		in
+		    FinalCheck
+	lineageTag: a5f7300e-bc67-49df-8241-5bab76303392
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression QA_Reward_Deduction_Reconciliation =
+		let
+		    Source = Reward_Cycles,
+		
+		    TradeSource = Table.SelectColumns(
+		        Trades,
+		        {
+		            "Trade_ID",
+		            "Account_ID",
+		            "Trade_Status",
+		            "v5_Close_Day",
+		            "v5_News_Deduction",
+		            "v5_Net_PnL"
+		        }
+		    ),
+		
+		    ClosedTrades = Table.SelectRows(
+		        TradeSource,
+		        each List.Contains(
+		            {"CLOSED", "FORCE_CLOSED_BREACH"},
+		            Text.Upper(Text.Trim([Trade_Status]))
+		        )
+		    ),
+		
+		    TradeDates = Table.TransformColumns(
+		        ClosedTrades,
+		        {
+		            {"v5_Close_Day", Date.From, type date}
+		        }
+		    ),
+		
+		    DailyTradeSummary = Table.Buffer(
+		        Table.Group(
+		            TradeDates,
+		            {"Account_ID", "v5_Close_Day"},
+		            {
+		                {
+		                    "Daily_News_Deduction",
+		                    each List.Sum([v5_News_Deduction]),
+		                    type nullable number
+		                },
+		                {
+		                    "Daily_Net_PnL",
+		                    each List.Sum([v5_Net_PnL]),
+		                    type nullable number
+		                },
+		                {
+		                    "Daily_Trade_Count",
+		                    each Table.RowCount(_),
+		                    Int64.Type
+		                },
+		                {
+		                    "Missing_Amounts",
+		                    each
+		                        List.Count(
+		                            List.Select(
+		                                [v5_News_Deduction],
+		                                each _ = null
+		                            )
+		                        )
+		                        +
+		                        List.Count(
+		                            List.Select(
+		                                [v5_Net_PnL],
+		                                each _ = null
+		                            )
+		                        ),
+		                    Int64.Type
+		                }
+		            }
+		        )
+		    ),
+		
+		    Joined = Table.NestedJoin(
+		        Source,
+		        {"Account_ID"},
+		        DailyTradeSummary,
+		        {"Account_ID"},
+		        "AccountTradeDays",
+		        JoinKind.LeftOuter
+		    ),
+		
+		    WindowCalculation = Table.AddColumn(
+		        Joined,
+		        "WindowAudit",
+		        each
+		            let
+		                StartDate = Date.From(
+		                    [Window_Start_For_Profit]
+		                ),
+		
+		                EndDate = Date.From(
+		                    [Cycle_End]
+		                ),
+		
+		                ValidWindow =
+		                    StartDate <> null
+		                    and EndDate <> null
+		                    and StartDate <= EndDate,
+		
+		                WindowTrades =
+		                    if ValidWindow then
+		                        Table.SelectRows(
+		                            [AccountTradeDays],
+		                            each [v5_Close_Day] <> null
+		                                and [v5_Close_Day] >= StartDate
+		                                and [v5_Close_Day] <= EndDate
+		                        )
+		                    else
+		                        Table.FirstN(
+		                            [AccountTradeDays],
+		                            0
+		                        ),
+		
+		                Missing = List.Sum(
+		                    {0} & WindowTrades[Missing_Amounts]
+		                ),
+		
+		                Deduction =
+		                    if not ValidWindow or Missing > 0 then
+		                        null
+		                    else
+		                        List.Sum(
+		                            {0} & WindowTrades[Daily_News_Deduction]
+		                        ),
+		
+		                NetPnL =
+		                    if not ValidWindow or Missing > 0 then
+		                        null
+		                    else
+		                        List.Sum(
+		                            {0} & WindowTrades[Daily_Net_PnL]
+		                        ),
+		
+		                TradeCount = List.Sum(
+		                    {0} & WindowTrades[Daily_Trade_Count]
+		                )
+		
+		            in
+		                [
+		                    QA_Window_Valid = ValidWindow,
+		                    QA_Window_Trade_Count = TradeCount,
+		                    QA_Modeled_News_Deduction = Deduction,
+		                    QA_Recalculated_Window_Net_PnL = NetPnL
+		                ]
+		    ),
+		
+		    Expanded = Table.ExpandRecordColumn(
+		        WindowCalculation,
+		        "WindowAudit",
+		        {
+		            "QA_Window_Valid",
+		            "QA_Window_Trade_Count",
+		            "QA_Modeled_News_Deduction",
+		            "QA_Recalculated_Window_Net_PnL"
+		        }
+		    ),
+		
+		    RemovedNested = Table.RemoveColumns(
+		        Expanded,
+		        {"AccountTradeDays"}
+		    ),
+		
+		    Difference = Table.AddColumn(
+		        RemovedNested,
+		        "QA_Reward_Deduction_Difference",
+		        each
+		            [QA_Modeled_News_Deduction]
+		            - [News_Deduction_Amount],
+		        type nullable number
+		    ),
+		
+		    Classification = Table.AddColumn(
+		        Difference,
+		        "QA_Reward_Difference_Type",
+		        each
+		            if not [QA_Window_Valid] then
+		                "INVALID_WINDOW"
+		
+		            else if [News_Deduction_Amount] = null
+		                or [QA_Modeled_News_Deduction] = null then
+		                "MISSING_AMOUNT"
+		
+		            else if [News_Deduction_Amount] < 0
+		                or [QA_Modeled_News_Deduction] < 0 then
+		                "INVALID_SIGN"
+		
+		            else if Number.Abs(
+		                [QA_Reward_Deduction_Difference]
+		            ) <= 0.005 then
+		                "MATCHED"
+		
+		            else if [News_Deduction_Amount] > 0
+		                and [QA_Modeled_News_Deduction] = 0 then
+		                "LEGACY_ONLY"
+		
+		            else if [News_Deduction_Amount] = 0
+		                and [QA_Modeled_News_Deduction] > 0 then
+		                "MODELED_ONLY"
+		
+		            else
+		                "AMOUNT_MISMATCH",
+		        type text
+		    ),
+		
+		    PnLCheck = Table.AddColumn(
+		        Classification,
+		        "QA_Reward_Window_PnL_Status",
+		        each
+		            if not [QA_Window_Valid] then
+		                "FAIL"
+		
+		            else if [v5_Window_Net_PnL] = null
+		                or [QA_Recalculated_Window_Net_PnL] = null then
+		                "REVIEW"
+		
+		            else if Number.Abs(
+		                [QA_Recalculated_Window_Net_PnL]
+		                - [v5_Window_Net_PnL]
+		            ) <= 0.005 then
+		                "PASS"
+		
+		            else
+		                "REVIEW",
+		        type text
+		    ),
+		
+		    FinalCheck = Table.AddColumn(
+		        PnLCheck,
+		        "QA_Reward_Reconciliation_Status",
+		        each
+		            if List.Contains(
+		                {"INVALID_WINDOW", "INVALID_SIGN"},
+		                [QA_Reward_Difference_Type]
+		            ) then
+		                "FAIL"
+		
+		            else if [QA_Reward_Difference_Type] = "MATCHED" then
+		                "PASS"
+		
+		            else
+		                "REVIEW",
+		        type text
+		    ),
+		
+		    Verified =
+		        if Table.RowCount(FinalCheck) = 500
+		            and List.Count(
+		                List.Distinct(FinalCheck[Reward_ID])
+		            ) = 500
+		            and not List.Contains(
+		                FinalCheck[Reward_ID],
+		                null
+		            )
+		        then
+		            FinalCheck
+		        else
+		            error "Unexpected reward population or invalid Reward_ID"
+		
+		in
+		    Verified
+	lineageTag: 953b3762-aa27-4bec-9da8-0ffeaf3d4985
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

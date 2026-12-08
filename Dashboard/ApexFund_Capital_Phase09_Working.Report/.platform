@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "ApexFund_Capital_Phase09_Working"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "f34dcd5e-0dca-46df-8b2a-8343826de684"
+  }
+}

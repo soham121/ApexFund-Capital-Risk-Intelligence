@@ -1,0 +1,160 @@
+EVALUATE
+
+VAR QAResults =
+    UNION(
+
+        ROW(
+            "QA_Check", "85 - Reporting As Of Date",
+            "Expected", INT(DATE(2026,10,30)),
+            "Actual", INT([Reporting As Of Date])
+        ),
+
+        ROW(
+            "QA_Check", "86 - Net P&L MTD",
+            "Expected", 14240.38,
+            "Actual", [Net P&L MTD]
+        ),
+
+        ROW(
+            "QA_Check", "87 - Net P&L QTD",
+            "Expected", 14240.38,
+            "Actual", [Net P&L QTD]
+        ),
+
+        ROW(
+            "QA_Check", "88 - Net P&L YTD",
+            "Expected", 323298.41,
+            "Actual", [Net P&L YTD]
+        ),
+
+        ROW(
+            "QA_Check", "89 - Net P&L Previous Month",
+            "Expected", 20298.48,
+            "Actual", [Net P&L Previous Month]
+        ),
+
+        ROW(
+            "QA_Check", "90 - Net P&L MoM Change",
+            "Expected",
+                DIVIDE(
+                    14240.38 - 20298.48,
+                    20298.48
+                ),
+            "Actual", [Net P&L MoM Change]
+        ),
+
+        ROW(
+            "QA_Check", "91 - Net P&L Rolling 30 Days",
+            "Expected", 14240.38,
+            "Actual", [Net P&L Rolling 30 Days]
+        ),
+
+        ROW(
+            "QA_Check", "92 - Closed Trades MTD",
+            "Expected", 1844,
+            "Actual", [Closed Trades MTD]
+        ),
+
+        ROW(
+            "QA_Check", "93 - Win Rate MTD",
+            "Expected", DIVIDE(932,1844),
+            "Actual", [Win Rate MTD]
+        ),
+
+        ROW(
+            "QA_Check", "94 - Requested Trader Reward MTD",
+            "Expected", 14293.27,
+            "Actual", [Requested Trader Reward MTD]
+        ),
+
+        ROW(
+            "QA_Check", "95 - September Date Context",
+            "Expected", INT(DATE(2026,9,30)),
+            "Actual",
+                INT(
+                    CALCULATE(
+                        [Reporting As Of Date],
+                        Dim_Date[Year] = 2026,
+                        Dim_Date[Month_Number] = 9
+                    )
+                )
+        ),
+
+        ROW(
+            "QA_Check", "96 - September MTD Context",
+            "Expected", 20298.48,
+            "Actual",
+                CALCULATE(
+                    [Net P&L MTD],
+                    Dim_Date[Year] = 2026,
+                    Dim_Date[Month_Number] = 9
+                )
+        ),
+
+        ROW(
+            "QA_Check", "97 - August Date Context",
+            "Expected", INT(DATE(2026,8,31)),
+            "Actual",
+                INT(
+                    CALCULATE(
+                        [Reporting As Of Date],
+                        Dim_Date[Year] = 2026,
+                        Dim_Date[Month_Number] = 8
+                    )
+                )
+        ),
+
+        ROW(
+            "QA_Check", "98 - November Future Date Context",
+            "Expected", 1,
+            "Actual",
+                IF(
+                    ISBLANK(
+                        CALCULATE(
+                            [Reporting As Of Date],
+                            Dim_Date[Year] = 2026,
+                            Dim_Date[Month_Number] = 11
+                        )
+                    ),
+                    1,
+                    0
+                )
+        ),
+
+        ROW(
+            "QA_Check", "99 - November Future MTD Context",
+            "Expected", 1,
+            "Actual",
+                IF(
+                    ISBLANK(
+                        CALCULATE(
+                            [Net P&L MTD],
+                            Dim_Date[Year] = 2026,
+                            Dim_Date[Month_Number] = 11
+                        )
+                    ),
+                    1,
+                    0
+                )
+        )
+    )
+
+RETURN
+    ADDCOLUMNS(
+        QAResults,
+
+        "Difference",
+            ROUND([Actual] - [Expected],8),
+
+        "QA_Status",
+            SWITCH(
+                TRUE(),
+                ISBLANK([Actual])
+                    || ISBLANK([Expected]), "REVIEW",
+                ABS([Actual] - [Expected])
+                    <= 0.000001, "PASS",
+                "FAIL"
+            )
+    )
+
+ORDER BY [QA_Check]

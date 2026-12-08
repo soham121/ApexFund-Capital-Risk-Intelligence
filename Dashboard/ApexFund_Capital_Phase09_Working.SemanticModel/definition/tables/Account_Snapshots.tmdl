@@ -1,0 +1,420 @@
+table Account_Snapshots
+	lineageTag: cb06317b-1e24-4174-8a7d-0e9ff08e6a4d
+
+	column Snapshot_ID
+		dataType: string
+		lineageTag: 7dd95e83-d5ce-401c-9a4f-296de98ccb60
+		summarizeBy: none
+		sourceColumn: Snapshot_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Account_ID
+		dataType: string
+		lineageTag: cf2f7106-0b4c-415c-ac66-2fe60c3c8442
+		summarizeBy: none
+		sourceColumn: Account_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Timestamp_Platform
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: ef942aca-3a53-4604-9f94-0dd32c885a51
+		summarizeBy: none
+		sourceColumn: Timestamp_Platform
+
+		annotation SummarizationSetBy = Automatic
+
+	column Timestamp_UTC
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: bbb579cf-37c6-4e53-873b-d1d0f1b3c8a2
+		summarizeBy: none
+		sourceColumn: Timestamp_UTC
+
+		annotation SummarizationSetBy = Automatic
+
+	column UTC_Offset_Hours
+		dataType: int64
+		formatString: 0
+		lineageTag: 5e8c81f5-01e8-4f20-9d3c-0668b9a493a2
+		summarizeBy: sum
+		sourceColumn: UTC_Offset_Hours
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trading_Date_Platform
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 010867cf-be50-423c-901b-95e9ef811bdc
+		summarizeBy: none
+		sourceColumn: Trading_Date_Platform
+
+		annotation SummarizationSetBy = Automatic
+
+	column Snapshot_Type
+		dataType: string
+		lineageTag: 997cdcb5-2db9-4c82-8878-cb796b6e9730
+		summarizeBy: none
+		sourceColumn: Snapshot_Type
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trade_ID
+		dataType: string
+		lineageTag: 529f07ba-ca33-47f8-8fff-38bf7a76d92d
+		summarizeBy: none
+		sourceColumn: Trade_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trade_Idea_ID
+		dataType: string
+		lineageTag: 4edbe751-0bd2-4bd7-a542-2f23f8c03002
+		summarizeBy: none
+		sourceColumn: Trade_Idea_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Strike_Trigger_Flag
+		dataType: string
+		lineageTag: 84d279db-e0ed-49ce-a0a0-7b6d422d0f37
+		summarizeBy: none
+		sourceColumn: Strike_Trigger_Flag
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trade_Idea_Loss_Pct
+		dataType: double
+		lineageTag: 16973ff8-c1d9-4d6b-853d-689b1525ebd3
+		summarizeBy: sum
+		sourceColumn: Trade_Idea_Loss_Pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Balance
+		dataType: double
+		lineageTag: 333f9e11-c30b-40de-8774-622cd6d81f1f
+		summarizeBy: sum
+		sourceColumn: Balance
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Open_PnL
+		dataType: double
+		lineageTag: f69007b4-ab3e-448a-921c-09d01fde02c9
+		summarizeBy: sum
+		sourceColumn: Open_PnL
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Accrued_Commission
+		dataType: double
+		lineageTag: 7210dc2b-e709-44e0-aa3b-fdf28e6f96da
+		summarizeBy: sum
+		sourceColumn: Accrued_Commission
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Accrued_Swap
+		dataType: double
+		lineageTag: cc7691c3-2306-40c9-83e7-c36d97e4885f
+		summarizeBy: sum
+		sourceColumn: Accrued_Swap
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Equity
+		dataType: double
+		lineageTag: 5317c416-6f14-4eb3-9d6c-530f4334f171
+		summarizeBy: sum
+		sourceColumn: Equity
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Open_Positions
+		dataType: int64
+		formatString: 0
+		lineageTag: 50201747-eb0c-4ae3-bea0-927ace95e6ee
+		summarizeBy: sum
+		sourceColumn: Open_Positions
+
+		annotation SummarizationSetBy = Automatic
+
+	column Open_Volume
+		dataType: double
+		lineageTag: d160ff5a-1ed1-4c6f-a117-841fb0e8835b
+		summarizeBy: sum
+		sourceColumn: Open_Volume
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Opening_Balance
+		dataType: double
+		lineageTag: 4c237dad-3a85-425b-afd5-8960ef79dc15
+		summarizeBy: sum
+		sourceColumn: Opening_Balance
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Daily_Baseline
+		dataType: double
+		lineageTag: 4c47e328-0396-4cff-adb9-b3f17adb1e54
+		summarizeBy: sum
+		sourceColumn: Daily_Baseline
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Daily_Loss_Amount
+		dataType: double
+		lineageTag: 2f2dbf1f-718b-465e-a07d-964c6b6a8505
+		summarizeBy: sum
+		sourceColumn: Daily_Loss_Amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Daily_Equity_Floor
+		dataType: double
+		lineageTag: 3a353392-88ae-446d-8c48-91a7f6dc74fc
+		summarizeBy: sum
+		sourceColumn: Daily_Equity_Floor
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Daily_Loss_Used
+		dataType: double
+		lineageTag: 153d378f-0c76-4900-ac04-cf8fb267e4b5
+		summarizeBy: sum
+		sourceColumn: Daily_Loss_Used
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Daily_Loss_Utilisation_Pct
+		dataType: double
+		lineageTag: f451c8e4-2059-4af5-b57a-119d6ec4f0c6
+		summarizeBy: sum
+		sourceColumn: Daily_Loss_Utilisation_Pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Max_Loss_Floor
+		dataType: int64
+		formatString: 0
+		lineageTag: 02d1ff7c-b389-45fb-a1f7-d4da4278f30a
+		summarizeBy: sum
+		sourceColumn: Max_Loss_Floor
+
+		annotation SummarizationSetBy = Automatic
+
+	column Overall_Loss_Buffer
+		dataType: double
+		lineageTag: 7c7bbbf8-054e-4710-a8f6-c25bc4cced1a
+		summarizeBy: sum
+		sourceColumn: Overall_Loss_Buffer
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Max_Loss_Utilisation_Pct
+		dataType: double
+		lineageTag: 49de336f-9424-4d41-970a-02079ddf8740
+		summarizeBy: sum
+		sourceColumn: Max_Loss_Utilisation_Pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Is_Day_Min_Equity
+		dataType: string
+		lineageTag: 6f55e676-3ddf-4a73-a20f-1839d3e030d6
+		summarizeBy: none
+		sourceColumn: Is_Day_Min_Equity
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Opening_Baseline
+		dataType: double
+		lineageTag: fdd3b274-a846-4691-adcc-7ee106368c82
+		summarizeBy: sum
+		sourceColumn: v5_Opening_Baseline
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column v5_Daily_Loss_Amount
+		dataType: double
+		lineageTag: 9df9b2d7-cc87-4557-a1fe-472b1c38778d
+		summarizeBy: sum
+		sourceColumn: v5_Daily_Loss_Amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column v5_Daily_Equity_Floor
+		dataType: double
+		lineageTag: d42356fd-5cd9-45b1-b017-4d5a81f726c9
+		summarizeBy: sum
+		sourceColumn: v5_Daily_Equity_Floor
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column v5_Daily_Loss_Used
+		dataType: double
+		lineageTag: 2de7f8ee-e341-4835-877d-683295684184
+		summarizeBy: sum
+		sourceColumn: v5_Daily_Loss_Used
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column v5_Daily_Breach
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 5358feba-2e0d-41b1-900b-fa3f65cb5ee8
+		summarizeBy: none
+		sourceColumn: v5_Daily_Breach
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Strike_Eligible
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: e8c523da-429e-48cc-8421-19450e5bbaca
+		summarizeBy: none
+		sourceColumn: v5_Strike_Eligible
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Observed_Strike_Crossing
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: e0c7e258-1b8b-49a6-9b6b-9226dae13cc6
+		summarizeBy: none
+		sourceColumn: v5_Observed_Strike_Crossing
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Timestamp_UTC
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 30428e8e-ff2f-4768-ba09-c78f84a9f541
+		summarizeBy: none
+		sourceColumn: v5_Timestamp_UTC
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_UTC_Offset_Hours
+		dataType: int64
+		formatString: 0
+		lineageTag: 8b82145b-cfda-4207-9e93-abc05c0713ea
+		summarizeBy: sum
+		sourceColumn: v5_UTC_Offset_Hours
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Balance
+		dataType: double
+		lineageTag: a76a752d-dbf7-4c9f-b7e1-d882fc2e8d51
+		summarizeBy: sum
+		sourceColumn: v5_Balance
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column v5_Open_Commission
+		dataType: double
+		lineageTag: 518554d5-eddc-4113-93e1-f0747568c7c6
+		summarizeBy: sum
+		sourceColumn: v5_Open_Commission
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column v5_Credit
+		dataType: double
+		formatString: 0
+		lineageTag: 659d154c-09c8-4e91-b3b2-20d9ae46e239
+		summarizeBy: sum
+		sourceColumn: v5_Credit
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Equity
+		dataType: double
+		lineageTag: b696a63e-c9c9-4ffc-a5f1-cedc80c62bd6
+		summarizeBy: sum
+		sourceColumn: v5_Equity
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column v5_Max_Loss_Breach
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 822b10b5-5774-4019-9e6e-5870fa30aa90
+		summarizeBy: none
+		sourceColumn: v5_Max_Loss_Breach
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Internal_ML75_Alert
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: ee940835-a4e5-4d7e-aacc-9ac26d6e14c3
+		summarizeBy: none
+		sourceColumn: v5_Internal_ML75_Alert
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Account_Snapshots = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\ApexFundPortfolio\Dataset\ApexFund_Synthetic_Dataset_v6_Corrected.xlsx"), null, true),
+				    Account_Snapshots_Sheet = Source{[Item="Account_Snapshots",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Account_Snapshots_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Snapshot_ID", type text}, {"Account_ID", type text}, {"Timestamp_Platform", type datetime}, {"Timestamp_UTC", type datetime}, {"UTC_Offset_Hours", Int64.Type}, {"Trading_Date_Platform", type datetime}, {"Snapshot_Type", type text}, {"Trade_ID", type text}, {"Trade_Idea_ID", type text}, {"Strike_Trigger_Flag", type text}, {"Trade_Idea_Loss_Pct", type number}, {"Balance", type number}, {"Open_PnL", type number}, {"Accrued_Commission", type number}, {"Accrued_Swap", type number}, {"Equity", type number}, {"Open_Positions", Int64.Type}, {"Open_Volume", type number}, {"Opening_Balance", type number}, {"Daily_Baseline", type number}, {"Daily_Loss_Amount", type number}, {"Daily_Equity_Floor", type number}, {"Daily_Loss_Used", type number}, {"Daily_Loss_Utilisation_Pct", type number}, {"Max_Loss_Floor", Int64.Type}, {"Overall_Loss_Buffer", type number}, {"Max_Loss_Utilisation_Pct", type number}, {"Is_Day_Min_Equity", type text}, {"v5_Opening_Baseline", type number}, {"v5_Daily_Loss_Amount", type number}, {"v5_Daily_Equity_Floor", type number}, {"v5_Daily_Loss_Used", type number}, {"v5_Daily_Breach", type logical}, {"v5_Strike_Eligible", type logical}, {"v5_Observed_Strike_Crossing", type logical}, {"v5_Timestamp_UTC", type datetime}, {"v5_UTC_Offset_Hours", Int64.Type}, {"v5_Balance", type number}, {"v5_Open_Commission", type number}, {"v5_Credit", type number}, {"v5_Equity", type number}, {"v5_Max_Loss_Breach", type logical}, {"v5_Internal_ML75_Alert", type logical}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+

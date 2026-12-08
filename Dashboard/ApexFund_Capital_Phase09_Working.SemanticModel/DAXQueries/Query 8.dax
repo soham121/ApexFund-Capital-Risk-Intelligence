@@ -1,0 +1,15 @@
+EVALUATE
+SUMMARIZECOLUMNS(
+    Breach_Log[Severity],
+    Breach_Log[Breach_Code],
+    Breach_Log[Breach_Name],
+    "Event_Count",
+        COUNTROWS(Breach_Log),
+    "Affected_Accounts",
+        DISTINCTCOUNT(Breach_Log[Account_ID]),
+    "Profit_Adjustment",
+        SUM(Breach_Log[Profit_Adjustment])
+)
+ORDER BY
+    Breach_Log[Severity],
+    Breach_Log[Breach_Code]

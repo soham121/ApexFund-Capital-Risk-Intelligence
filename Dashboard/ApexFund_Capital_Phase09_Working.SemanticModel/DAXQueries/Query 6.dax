@@ -1,0 +1,155 @@
+EVALUATE
+VAR ClosedRows =
+    FILTER(
+        ALL(Trades),
+        Trades[Trade_Status] IN {
+            "CLOSED",
+            "FORCE_CLOSED_BREACH"
+        }
+    )
+
+VAR PositiveRows =
+    FILTER(ClosedRows, Trades[v5_Net_PnL] > 0)
+
+VAR NegativeRows =
+    FILTER(ClosedRows, Trades[v5_Net_PnL] < 0)
+
+VAR ExpectedProfit =
+    SUMX(PositiveRows, Trades[v5_Net_PnL])
+
+VAR ExpectedLoss =
+    ABS(SUMX(NegativeRows, Trades[v5_Net_PnL]))
+
+VAR ExpectedDuration =
+    DIVIDE(
+        AVERAGEX(ClosedRows, Trades[Holding_Seconds]),
+        60
+    )
+
+VAR ExpectedAverageWin =
+    DIVIDE(ExpectedProfit, 11015)
+
+VAR ExpectedAverageLoss =
+    DIVIDE(ExpectedLoss, 9632)
+
+VAR Results =
+    UNION(
+        ROW(
+            "QA_Check", "24 - Phase 1 to Phase 2 Conversion",
+            "Expected", DIVIDE(30,45),
+            "Actual", [Phase 1 to Phase 2 Conversion]
+        ),
+        ROW(
+            "QA_Check", "25 - Phase 2 to Master Conversion",
+            "Expected", DIVIDE(25,30),
+            "Actual", [Phase 2 to Master Conversion]
+        ),
+        ROW(
+            "QA_Check", "26 - Lifecycle Funding Conversion",
+            "Expected", DIVIDE(25,45),
+            "Actual", [Lifecycle Funding Conversion]
+        ),
+        ROW(
+            "QA_Check", "27 - Closed Trades",
+            "Expected", 20647,
+            "Actual", [Closed Trades]
+        ),
+        ROW(
+            "QA_Check", "28 - Open Trades",
+            "Expected", 0,
+            "Actual", [Open Trades]
+        ),
+        ROW(
+            "QA_Check", "29 - Winning Trades",
+            "Expected", 11015,
+            "Actual", [Winning Trades]
+        ),
+        ROW(
+            "QA_Check", "30 - Losing Trades",
+            "Expected", 9632,
+            "Actual", [Losing Trades]
+        ),
+        ROW(
+            "QA_Check", "31 - Win Rate",
+            "Expected", DIVIDE(11015,20647),
+            "Actual", [Win Rate]
+        ),
+        ROW(
+            "QA_Check", "32 - Average Holding Duration",
+            "Expected", ExpectedDuration,
+            "Actual", [Average Holding Duration]
+        ),
+        ROW(
+            "QA_Check", "33 - Realized Net P&L",
+            "Expected", 323298.41,
+            "Actual", [Realized Net P&L]
+        ),
+        ROW(
+            "QA_Check", "34 - Gross Trading Profit",
+            "Expected", ExpectedProfit,
+            "Actual", [Gross Trading Profit]
+        ),
+        ROW(
+            "QA_Check", "35 - Gross Trading Loss",
+            "Expected", ExpectedLoss,
+            "Actual", [Gross Trading Loss]
+        ),
+        ROW(
+            "QA_Check", "36 - Profit Factor",
+            "Expected", DIVIDE(ExpectedProfit,ExpectedLoss),
+            "Actual", [Profit Factor]
+        ),
+        ROW(
+            "QA_Check", "37 - Average Win",
+            "Expected", ExpectedAverageWin,
+            "Actual", [Average Win]
+        ),
+        ROW(
+            "QA_Check", "38 - Average Loss",
+            "Expected", ExpectedAverageLoss,
+            "Actual", [Average Loss]
+        ),
+        ROW(
+            "QA_Check", "39 - Payoff Ratio",
+            "Expected",
+                DIVIDE(ExpectedAverageWin,ExpectedAverageLoss),
+            "Actual", [Payoff Ratio]
+        ),
+        ROW(
+            "QA_Check", "40 - Trade Expectancy",
+            "Expected", DIVIDE(323298.41,20647),
+            "Actual", [Trade Expectancy]
+        ),
+        ROW(
+            "QA_Check", "41 - Total Commission",
+            "Expected", -65036.25,
+            "Actual", [Total Commission]
+        ),
+        ROW(
+            "QA_Check", "42 - Total Swap",
+            "Expected", -4245.94,
+            "Actual", [Total Swap]
+        ),
+        ROW(
+            "QA_Check", "43 - News Deduction",
+            "Expected", 6867.62,
+            "Actual", [News Deduction]
+        )
+    )
+
+RETURN
+    ADDCOLUMNS(
+        Results,
+        "Difference",
+            ROUND([Actual] - [Expected], 8),
+        "QA_Status",
+            IF(
+                NOT ISBLANK([Actual])
+                    && NOT ISBLANK([Expected])
+                    && ABS([Actual] - [Expected]) <= 0.000001,
+                "PASS",
+                "FAIL"
+            )
+    )
+
+ORDER BY [QA_Check]

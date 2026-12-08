@@ -1,0 +1,73 @@
+relationship AutoDetected_e43814db-3dac-459b-a600-f2444628e304
+	fromColumn: Account_Snapshots.Account_ID
+	toColumn: Accounts.Account_ID
+
+relationship AutoDetected_cf488ad6-2474-4e4f-8e64-fc2600abb0aa
+	fromColumn: Daily_Risk.Account_ID
+	toColumn: Accounts.Account_ID
+
+relationship AutoDetected_d59f4e50-6269-4008-a0ff-aface3664347
+	fromColumn: Breach_Log.Account_ID
+	toColumn: Accounts.Account_ID
+
+relationship AutoDetected_89200bd4-560f-4d3b-80ec-8a0fd4fdb2bd
+	fromColumn: Reward_Cycles.Account_ID
+	toColumn: Accounts.Account_ID
+
+relationship AutoDetected_e53748f9-6ed3-434c-9e1d-08b466e05273
+	fromColumn: Trades.Account_ID
+	toColumn: Accounts.Account_ID
+
+relationship AutoDetected_7ab59326-4093-4f28-950d-30ac84329ef7
+	isActive: false
+	fromColumn: Breach_Log.Snapshot_ID
+	toColumn: Account_Snapshots.Snapshot_ID
+
+relationship AutoDetected_9096aa23-debb-4ff8-8a29-165f3a55c352
+	isActive: false
+	fromColumn: Account_Snapshots.Trade_ID
+	toColumn: Trades.Trade_ID
+
+relationship AutoDetected_3ea54068-4a41-4a46-86d7-af6fa895cf4a
+	isActive: false
+	fromColumn: Breach_Log.Trade_ID
+	toColumn: Trades.Trade_ID
+
+relationship AutoDetected_04eac30b-4e6a-4433-8aeb-9839561d0203
+	fromColumn: Breach_Log.Event_ID
+	toColumn: Economic_Events.Event_ID
+
+relationship AutoDetected_afa332d8-d814-48e3-8ca5-a461a9caab83
+	crossFilteringBehavior: bothDirections
+	fromCardinality: one
+	fromColumn: Synthetic_News_Calendar.Event_ID
+	toColumn: Economic_Events.Event_ID
+
+relationship AutoDetected_b52469ae-b052-4591-8503-6f5d6312d587
+	fromColumn: Breach_Log.Policy_ID
+	toColumn: Policy_Versions.Policy_ID
+
+relationship AutoDetected_23ecf931-d98e-4933-90f5-641a67cd716f
+	fromColumn: Reward_Cycles.Policy_ID
+	toColumn: Policy_Versions.Policy_ID
+
+relationship cb25f8d7-3699-37fc-a3d9-1ddb1284a163
+	fromColumn: Trades.v5_Close_Day
+	toColumn: Dim_Date.Date
+
+relationship b895ebde-863b-515c-dfc1-1224de43ba15
+	fromColumn: Account_Snapshots.Trading_Date_Platform
+	toColumn: Dim_Date.Date
+
+relationship 31c2b9c7-6e8c-d233-13fd-ec4a88e9fd88
+	fromColumn: Daily_Risk.Trading_Date_Platform
+	toColumn: Dim_Date.Date
+
+relationship f2e2230f-f2d1-ed80-0586-6ea03564968c
+	fromColumn: Breach_Log.Trading_Date_Platform
+	toColumn: Dim_Date.Date
+
+relationship 3b23fd90-c487-dacc-1dca-6ce20e76e3ea
+	fromColumn: Reward_Cycles.Cycle_End
+	toColumn: Dim_Date.Date
+

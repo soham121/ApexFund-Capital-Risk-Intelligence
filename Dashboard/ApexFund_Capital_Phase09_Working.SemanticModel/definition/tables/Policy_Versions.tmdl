@@ -1,0 +1,141 @@
+table Policy_Versions
+	lineageTag: ac679796-8f4c-47b7-b7d4-d031eba7fdab
+
+	column Policy_ID
+		dataType: string
+		lineageTag: 2c7d1e53-e8b1-4447-84bf-eddf36044dda
+		summarizeBy: none
+		sourceColumn: Policy_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Policy_Version
+		dataType: string
+		lineageTag: 14fc8e9c-6c93-4920-ba22-f861499489b8
+		summarizeBy: none
+		sourceColumn: Policy_Version
+
+		annotation SummarizationSetBy = Automatic
+
+	column Policy_Area
+		dataType: string
+		lineageTag: a9e3282c-b064-4232-8f7e-bd69060ffb36
+		summarizeBy: none
+		sourceColumn: Policy_Area
+
+		annotation SummarizationSetBy = Automatic
+
+	column Rule_Description
+		dataType: string
+		lineageTag: 4af29bfd-fcdf-47c9-b27e-65ddc7763f45
+		summarizeBy: none
+		sourceColumn: Rule_Description
+
+		annotation SummarizationSetBy = Automatic
+
+	column Effective_From
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 1aa1e877-21c2-4b0b-b752-956681d76504
+		summarizeBy: none
+		sourceColumn: Effective_From
+
+		annotation SummarizationSetBy = Automatic
+
+	column Effective_To
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 80826fc6-2529-43c4-b970-39eb89935b66
+		summarizeBy: none
+		sourceColumn: Effective_To
+
+		annotation SummarizationSetBy = Automatic
+
+	column Source_ID
+		dataType: string
+		lineageTag: 0ee90a3c-4e51-40f3-a167-aea8861832fe
+		summarizeBy: none
+		sourceColumn: Source_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Source_URL
+		dataType: string
+		lineageTag: 039fd47e-ba2a-4eb2-befa-4219b9f51ee8
+		summarizeBy: none
+		sourceColumn: Source_URL
+
+		annotation SummarizationSetBy = Automatic
+
+	column Evidence_Label
+		dataType: string
+		lineageTag: 7b6df117-0492-444a-b901-1721c35bc0bf
+		summarizeBy: none
+		sourceColumn: Evidence_Label
+
+		annotation SummarizationSetBy = Automatic
+
+	column Implementation_Label
+		dataType: string
+		lineageTag: 405f8bf7-f71f-4b1d-aaa7-89efe4b292ae
+		summarizeBy: none
+		sourceColumn: Implementation_Label
+
+		annotation SummarizationSetBy = Automatic
+
+	column Applicability_Condition
+		dataType: string
+		lineageTag: a0478b1b-7f88-4339-a516-b64125e4aa63
+		summarizeBy: none
+		sourceColumn: Applicability_Condition
+
+		annotation SummarizationSetBy = Automatic
+
+	column ApexFund_Treatment
+		dataType: string
+		lineageTag: d4992587-b63e-43ae-81ef-8691d050f537
+		summarizeBy: none
+		sourceColumn: ApexFund_Treatment
+
+		annotation SummarizationSetBy = Automatic
+
+	column Verification_Date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: cf3ba6fe-6312-43da-80c5-e5586018f6fc
+		summarizeBy: none
+		sourceColumn: Verification_Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column Verification_Basis
+		dataType: string
+		lineageTag: b2224316-0036-452f-9124-0ab92e07ed21
+		summarizeBy: none
+		sourceColumn: Verification_Basis
+
+		annotation SummarizationSetBy = Automatic
+
+	column Status
+		dataType: string
+		lineageTag: 2b07719d-51d2-417b-b0d8-ccf410aea5b4
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Policy_Versions = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\ApexFundPortfolio\Dataset\ApexFund_Synthetic_Dataset_v6_Corrected.xlsx"), null, true),
+				    Policy_Versions_Sheet = Source{[Item="Policy_Versions",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Policy_Versions_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Policy_ID", type text}, {"Policy_Version", type text}, {"Policy_Area", type text}, {"Rule_Description", type text}, {"Effective_From", type datetime}, {"Effective_To", type datetime}, {"Source_ID", type text}, {"Source_URL", type text}, {"Evidence_Label", type text}, {"Implementation_Label", type text}, {"Applicability_Condition", type text}, {"ApexFund_Treatment", type text}, {"Verification_Date", type datetime}, {"Verification_Basis", type text}, {"Status", type text}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+

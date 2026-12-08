@@ -1,0 +1,150 @@
+DEFINE
+
+MEASURE '_Measures'[Total Reward Cycles] =
+    COUNTROWS(Reward_Cycles) + 0
+
+MEASURE '_Measures'[Eligible Reward Cycles] =
+    CALCULATE(
+        [Total Reward Cycles],
+        KEEPFILTERS(
+            Reward_Cycles[Eligibility_Result] = "ELIGIBLE"
+        )
+    ) + 0
+
+MEASURE '_Measures'[Ineligible Reward Cycles] =
+    CALCULATE(
+        [Total Reward Cycles],
+        KEEPFILTERS(
+            Reward_Cycles[Eligibility_Result] = "INELIGIBLE"
+        )
+    ) + 0
+
+MEASURE '_Measures'[Pending Reward Cycles] =
+    CALCULATE(
+        [Total Reward Cycles],
+        KEEPFILTERS(
+            Reward_Cycles[Reward_Status] = "PENDING_CYCLE_OPEN"
+        )
+    ) + 0
+
+MEASURE '_Measures'[Evaluated Reward Cycles] =
+    [Eligible Reward Cycles] + [Ineligible Reward Cycles]
+
+MEASURE '_Measures'[Reward Eligibility Rate] =
+    DIVIDE(
+        [Eligible Reward Cycles],
+        [Evaluated Reward Cycles]
+    )
+
+MEASURE '_Measures'[Requested Reward Cycles] =
+    CALCULATE(
+        [Total Reward Cycles],
+        KEEPFILTERS(
+            Reward_Cycles[Reward_Status] = "REQUESTED"
+        )
+    ) + 0
+
+MEASURE '_Measures'[Available Reward Cycles] =
+    CALCULATE(
+        [Total Reward Cycles],
+        KEEPFILTERS(
+            Reward_Cycles[Reward_Status] = "AVAILABLE"
+        )
+    ) + 0
+
+MEASURE '_Measures'[Superseded Reward Cycles] =
+    CALCULATE(
+        [Total Reward Cycles],
+        KEEPFILTERS(
+            Reward_Cycles[Reward_Status] = "SUPERSEDED"
+        )
+    ) + 0
+
+MEASURE '_Measures'[Requested Trader Reward] =
+    CALCULATE(
+        SUM(Reward_Cycles[Trader_Reward]),
+        KEEPFILTERS(
+            Reward_Cycles[Reward_Status] = "REQUESTED"
+        )
+    ) + 0
+
+MEASURE '_Measures'[Available Trader Reward] =
+    CALCULATE(
+        SUM(Reward_Cycles[Trader_Reward]),
+        KEEPFILTERS(
+            Reward_Cycles[Reward_Status] = "AVAILABLE"
+        )
+    ) + 0
+
+MEASURE '_Measures'[Requested Firm Share] =
+    CALCULATE(
+        SUM(Reward_Cycles[Firm_Share]),
+        KEEPFILTERS(
+            Reward_Cycles[Reward_Status] = "REQUESTED"
+        )
+    ) + 0
+
+MEASURE '_Measures'[Requested Gross Eligible Profit] =
+    CALCULATE(
+        SUM(Reward_Cycles[Gross_Eligible_Profit]),
+        KEEPFILTERS(
+            Reward_Cycles[Reward_Status] = "REQUESTED"
+        )
+    ) + 0
+
+MEASURE '_Measures'[Effective Trader Reward Split] =
+    DIVIDE(
+        [Requested Trader Reward],
+        [Requested Gross Eligible Profit]
+    )
+
+MEASURE '_Measures'[Average Requested Reward] =
+    DIVIDE(
+        [Requested Trader Reward],
+        [Requested Reward Cycles]
+    )
+
+MEASURE '_Measures'[Reward Requesting Accounts] =
+    CALCULATE(
+        DISTINCTCOUNTNOBLANK(Reward_Cycles[Account_ID]),
+        KEEPFILTERS(
+            Reward_Cycles[Reward_Status] = "REQUESTED"
+        )
+    ) + 0
+
+EVALUATE
+UNION(
+    ROW("Measure", "69 - Total Reward Cycles",
+        "Actual", [Total Reward Cycles]),
+    ROW("Measure", "70 - Eligible Reward Cycles",
+        "Actual", [Eligible Reward Cycles]),
+    ROW("Measure", "71 - Ineligible Reward Cycles",
+        "Actual", [Ineligible Reward Cycles]),
+    ROW("Measure", "72 - Pending Reward Cycles",
+        "Actual", [Pending Reward Cycles]),
+    ROW("Measure", "73 - Evaluated Reward Cycles",
+        "Actual", [Evaluated Reward Cycles]),
+    ROW("Measure", "74 - Reward Eligibility Rate",
+        "Actual", [Reward Eligibility Rate]),
+    ROW("Measure", "75 - Requested Reward Cycles",
+        "Actual", [Requested Reward Cycles]),
+    ROW("Measure", "76 - Available Reward Cycles",
+        "Actual", [Available Reward Cycles]),
+    ROW("Measure", "77 - Superseded Reward Cycles",
+        "Actual", [Superseded Reward Cycles]),
+    ROW("Measure", "78 - Requested Trader Reward",
+        "Actual", [Requested Trader Reward]),
+    ROW("Measure", "79 - Available Trader Reward",
+        "Actual", [Available Trader Reward]),
+    ROW("Measure", "80 - Requested Firm Share",
+        "Actual", [Requested Firm Share]),
+    ROW("Measure", "81 - Requested Gross Eligible Profit",
+        "Actual", [Requested Gross Eligible Profit]),
+    ROW("Measure", "82 - Effective Trader Reward Split",
+        "Actual", [Effective Trader Reward Split]),
+    ROW("Measure", "83 - Average Requested Reward",
+        "Actual", [Average Requested Reward]),
+    ROW("Measure", "84 - Reward Requesting Accounts",
+        "Actual", [Reward Requesting Accounts])
+)
+ORDER BY [Measure]

@@ -1,0 +1,15 @@
+EVALUATE
+SELECTCOLUMNS(
+    FILTER(
+        INFO.VIEW.COLUMNS(),
+        [Table] IN {
+            "Daily_Risk",
+            "Account_Snapshots",
+            "Breach_Log"
+        }
+    ),
+    "Table_Name", [Table],
+    "Column_Name", [Name],
+    "Data_Type", [DataType]
+)
+ORDER BY [Table_Name], [Column_Name]

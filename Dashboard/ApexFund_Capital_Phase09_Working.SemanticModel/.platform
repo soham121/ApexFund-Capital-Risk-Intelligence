@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "ApexFund_Capital_Phase09_Working"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "aa46dfa8-a0ee-4881-9c6b-b45c841b5b89"
+  }
+}

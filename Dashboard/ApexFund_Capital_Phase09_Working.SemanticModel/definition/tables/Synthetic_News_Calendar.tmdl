@@ -1,0 +1,178 @@
+table Synthetic_News_Calendar
+	lineageTag: c67e1991-d2a0-4202-8df4-a0b2d0e50bfe
+
+	column Event_ID
+		dataType: string
+		lineageTag: f8de47ec-579d-4eb8-9ad6-7719c57dbb19
+		summarizeBy: none
+		sourceColumn: Event_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Event_Name
+		dataType: string
+		lineageTag: 34d27f30-ecfa-462c-b891-ba2d43f99598
+		summarizeBy: none
+		sourceColumn: Event_Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Event_Type
+		dataType: string
+		lineageTag: a293d2c3-567c-4b40-a86c-79280b9a6ef5
+		summarizeBy: none
+		sourceColumn: Event_Type
+
+		annotation SummarizationSetBy = Automatic
+
+	column Currency
+		dataType: string
+		lineageTag: 9f821e04-e1a0-4172-891c-97cc3b3b9134
+		summarizeBy: none
+		sourceColumn: Currency
+
+		annotation SummarizationSetBy = Automatic
+
+	column Country
+		dataType: string
+		lineageTag: cf0b55d4-e9e6-4973-b221-9aec88869f4b
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = Automatic
+
+	column Impact_Level
+		dataType: string
+		lineageTag: aec536e6-c78d-46b1-9051-f6b32b85e53a
+		summarizeBy: none
+		sourceColumn: Impact_Level
+
+		annotation SummarizationSetBy = Automatic
+
+	column Event_Start_UTC
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 7332298c-e972-49c3-a0c2-4ab2c52cc376
+		summarizeBy: none
+		sourceColumn: Event_Start_UTC
+
+		annotation SummarizationSetBy = Automatic
+
+	column Event_End_UTC
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 62fd069c-5e49-41a0-b6b5-77d2491f3f10
+		summarizeBy: none
+		sourceColumn: Event_End_UTC
+
+		annotation SummarizationSetBy = Automatic
+
+	column Restricted_Flag
+		dataType: string
+		lineageTag: d75f73f9-b77a-4092-bef6-e556f6ecc23e
+		summarizeBy: none
+		sourceColumn: Restricted_Flag
+
+		annotation SummarizationSetBy = Automatic
+
+	column Unit
+		dataType: string
+		lineageTag: 732634c1-3006-471c-b068-ac5baaa272bb
+		summarizeBy: none
+		sourceColumn: Unit
+
+		annotation SummarizationSetBy = Automatic
+
+	column Previous
+		dataType: double
+		lineageTag: 8a035bd8-6564-4fb3-858f-7553ae934281
+		summarizeBy: sum
+		sourceColumn: Previous
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Forecast
+		dataType: double
+		lineageTag: b861717f-7b75-43d7-ae7a-6df290e22b2a
+		summarizeBy: sum
+		sourceColumn: Forecast
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Actual
+		dataType: double
+		lineageTag: 58ad1b54-9bd2-448a-a5a5-d5a6c585a77e
+		summarizeBy: sum
+		sourceColumn: Actual
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Source_Calendar
+		dataType: string
+		lineageTag: 9c65520c-9604-458d-a0ad-2fb95352acbe
+		summarizeBy: none
+		sourceColumn: Source_Calendar
+
+		annotation SummarizationSetBy = Automatic
+
+	column Data_Origin
+		dataType: string
+		lineageTag: 58c51a2f-13a6-41f8-8534-5bf5da34fe85
+		summarizeBy: none
+		sourceColumn: Data_Origin
+
+		annotation SummarizationSetBy = Automatic
+
+	column Evidence_Label
+		dataType: string
+		lineageTag: f965655f-e395-4f68-b5f7-26f10e5ae163
+		summarizeBy: none
+		sourceColumn: Evidence_Label
+
+		annotation SummarizationSetBy = Automatic
+
+	column Synthetic_FP_Restricted_Flag
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 996ba291-c0ed-49e6-bf66-2bd483840de6
+		summarizeBy: none
+		sourceColumn: Synthetic_FP_Restricted_Flag
+
+		annotation SummarizationSetBy = Automatic
+
+	column Verified_Official_FP_Restricted
+		dataType: string
+		lineageTag: 1b475be3-e141-44ad-9682-d90727052ef2
+		summarizeBy: none
+		sourceColumn: Verified_Official_FP_Restricted
+
+		annotation SummarizationSetBy = Automatic
+
+	column Real_Historical_Macro_Event
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 849c0d67-9766-4481-82f4-9c5e5e4d6364
+		summarizeBy: none
+		sourceColumn: Real_Historical_Macro_Event
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Synthetic_News_Calendar = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\ApexFundPortfolio\Dataset\ApexFund_Synthetic_Dataset_v6_Corrected.xlsx"), null, true),
+				    Synthetic_News_Calendar_Sheet = Source{[Item="Synthetic_News_Calendar",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Synthetic_News_Calendar_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Event_ID", type text}, {"Event_Name", type text}, {"Event_Type", type text}, {"Currency", type text}, {"Country", type text}, {"Impact_Level", type text}, {"Event_Start_UTC", type datetime}, {"Event_End_UTC", type datetime}, {"Restricted_Flag", type text}, {"Unit", type text}, {"Previous", type number}, {"Forecast", type number}, {"Actual", type number}, {"Source_Calendar", type text}, {"Data_Origin", type text}, {"Evidence_Label", type text}, {"Synthetic_FP_Restricted_Flag", type logical}, {"Verified_Official_FP_Restricted", type text}, {"Real_Historical_Macro_Event", type logical}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,84 @@
+EVALUATE
+
+VAR MeasureInventory =
+    INFO.VIEW.MEASURES()
+
+RETURN
+    ROW(
+        "Total_Measures",
+            COUNTROWS(MeasureInventory),
+
+        "Measures_In_Home_Table",
+            COUNTROWS(
+                FILTER(
+                    MeasureInventory,
+                    [Table] = "_Measures"
+                )
+            ),
+
+        "Measures_Outside_Home_Table",
+            COUNTROWS(
+                FILTER(
+                    MeasureInventory,
+                    [Table] <> "_Measures"
+                )
+            ) + 0,
+
+        "Missing_Display_Folders",
+            COUNTROWS(
+                FILTER(
+                    MeasureInventory,
+                    ISBLANK([DisplayFolder])
+                        || [DisplayFolder] = ""
+                )
+            ) + 0,
+
+        "Distinct_Measure_Names",
+            COUNTROWS(
+                DISTINCT(
+                    SELECTCOLUMNS(
+                        MeasureInventory,
+                        "Measure_Name", [Name]
+                    )
+                )
+            ),
+
+        "Total_Display_Folders",
+            COUNTROWS(
+                DISTINCT(
+                    SELECTCOLUMNS(
+                        FILTER(
+                            MeasureInventory,
+                            NOT ISBLANK([DisplayFolder])
+                                && [DisplayFolder] <> ""
+                        ),
+                        "Folder", [DisplayFolder]
+                    )
+                )
+            )
+    )
+
+EVALUATE
+
+GROUPBY(
+    INFO.VIEW.MEASURES(),
+    [Table],
+    [DisplayFolder],
+    "Measure_Count",
+        COUNTX(CURRENTGROUP(), [Name])
+)
+
+ORDER BY [DisplayFolder]
+
+EVALUATE
+
+SELECTCOLUMNS(
+    INFO.VIEW.MEASURES(),
+    "Measure_Name", [Name],
+    "Home_Table", [Table],
+    "Display_Folder", [DisplayFolder],
+    "Data_Type", [DataType],
+    "Format_String", [FormatString]
+)
+
+ORDER BY [Display_Folder], [Measure_Name]

@@ -1,0 +1,8 @@
+EVALUATE
+SELECTCOLUMNS(
+    INFO.VIEW.MEASURES(),
+    "Measure_Name", [Name],
+    "Home_Table", [Table],
+    "Display_Folder", [DisplayFolder]
+)
+ORDER BY [Home_Table], [Measure_Name]

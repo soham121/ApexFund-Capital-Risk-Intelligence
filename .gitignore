@@ -1,0 +1,10 @@
+**/.pbi/
+**/localSettings.json
+*.pbix
+*.tmp
+*.log
+~$*
+.env
+.env.*
+
+Career_Materials/

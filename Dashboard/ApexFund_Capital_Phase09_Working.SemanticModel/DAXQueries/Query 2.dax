@@ -1,0 +1,36 @@
+EVALUATE
+SUMMARIZECOLUMNS(
+    Trades[Trade_Status],
+    "Trade_Count", COUNTROWS(Trades),
+    "Gross_PnL", SUM(Trades[Gross_PnL]),
+    "Legacy_Net_PnL", SUM(Trades[Net_PnL]),
+    "Modelled_Net_PnL", SUM(Trades[v5_Net_PnL]),
+    "Modelled_Commission", SUM(Trades[v5_Commission]),
+    "Swap", SUM(Trades[Swap]),
+    "News_Deduction", SUM(Trades[v5_News_Deduction]),
+    "Closed_Adjustment", SUM(Trades[v5_Closed_Adjustment]),
+    "Total_Volume", SUM(Trades[Volume]),
+    "Winning_Trades",
+        CALCULATE(
+            COUNTROWS(Trades),
+            Trades[v5_Net_PnL] > 0
+        ) + 0,
+    "Losing_Trades",
+        CALCULATE(
+            COUNTROWS(Trades),
+            Trades[v5_Net_PnL] < 0
+        ) + 0,
+    "Breakeven_Trades",
+        CALCULATE(
+            COUNTROWS(Trades),
+            Trades[v5_Net_PnL] == 0
+        ) + 0,
+    "Missing_PnL",
+        COUNTROWS(
+            FILTER(
+                Trades,
+                ISBLANK(Trades[v5_Net_PnL])
+            )
+        ) + 0
+)
+ORDER BY Trades[Trade_Status]

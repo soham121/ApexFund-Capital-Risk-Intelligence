@@ -1,0 +1,30 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["Accounts","Account_Snapshots","Daily_Risk","Economic_Events","Breach_Log","Policy_Versions","Reward_Cycles","Synthetic_News_Calendar","Trades","QA_Trades","QA_Trades_Business_Rules","QA_News_Validation_Test","QA_News_Review_Test","QA_Commission_Validation","QA_Leverage_Validation","QA_Daily_Risk_Validation","QA_Daily_Loss_Debug","QA_Strike_Evidence_v6","QA_Strike_Final_Check_v6","QA_Account_Lifecycle_Validation","QA_Promotion_Breach_History","QA_Trade_Timestamp_Validation","QA_News_Deduction_Reconciliation","QA_Reward_Deduction_Reconciliation","QA_Reward_PnL_Debug","QA_Snapshot_Timezone_Validation","QA_Breach_Snapshot_Link_Validation","QA_News_Deduction_Arithmetic","QA_News_Event_Integrity_Validation","QA_Phase06_Consolidated_Summary"]
+
+annotation PBI_ProTooling = ["DaxQueryView_Desktop","TMDLView_Desktop","DevMode"]
+
+ref table Accounts
+ref table Account_Snapshots
+ref table Daily_Risk
+ref table Economic_Events
+ref table Breach_Log
+ref table Policy_Versions
+ref table Reward_Cycles
+ref table Synthetic_News_Calendar
+ref table Trades
+ref table QA_Phase06_Consolidated_Summary
+ref table Dim_Date
+ref table _Measures
+
+ref cultureInfo en-US
+

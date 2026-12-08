@@ -1,0 +1,1393 @@
+table _Measures
+	lineageTag: 17f200d4-cfbf-4261-8eec-ae543b574161
+
+	measure 'Total Accounts' =
+			
+			DISTINCTCOUNT(Accounts[Account_ID])
+		formatString: 0.00
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 38a02051-dfdc-410e-a5c2-9030725d74e9
+
+	measure 'Total Traders' =
+			
+			DISTINCTCOUNTNOBLANK(Accounts[Trader_ID])
+		formatString: 0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: d9efce99-a41a-4f8a-a58e-4aa73d57b045
+
+	measure 'Total Account Capital' =
+			
+			SUM(Accounts[Initial_Capital])
+		formatString: 0.00
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 40866f88-55a0-4712-b8c1-a6723b82072e
+
+	measure 'Total Trades' =
+			
+			COUNTROWS(Trades)
+		formatString: 0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 57e959c8-5edc-4288-af1a-cff684370fb3
+
+	measure 'Active Accounts' =
+			
+			CALCULATE(
+			    [Total Accounts],
+			    KEEPFILTERS(Accounts[Account_Status] = "ACTIVE")
+			)
+		formatString: #,0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 553d19e3-d38a-43d3-9961-953b2a7287e0
+
+	measure 'Breached Accounts' =
+			
+			CALCULATE(
+			    [Total Accounts],
+			    KEEPFILTERS(Accounts[Account_Status] = "BREACHED")
+			)
+		formatString: 0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 21070848-426d-4d00-b92a-85d0f8b44ecb
+
+	measure 'Passed Accounts' =
+			
+			CALCULATE(
+			    [Total Accounts],
+			    KEEPFILTERS(Accounts[Account_Status] = "PASSED")
+			)
+		formatString: 0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: d0907132-392b-482c-9e0f-7cc6f64f2252
+
+	measure 'Phase 1 Accounts' =
+			
+			CALCULATE(
+			    [Total Accounts],
+			    KEEPFILTERS(Accounts[Phase] = "Phase 1")
+			)
+		formatString: 0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 21d5e7c7-2c0e-4a61-9077-a3626a255ea9
+
+	measure 'Phase 2 Accounts' =
+			
+			CALCULATE(
+			    [Total Accounts],
+			    KEEPFILTERS(Accounts[Phase] = "Phase 2")
+			)
+		formatString: 0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 9a662a68-aa95-4256-8667-204131cae6ca
+
+	measure 'Master Accounts' =
+			
+			CALCULATE(
+			    [Total Accounts],
+			    KEEPFILTERS(Accounts[Master_Account_Flag] = "Y")
+			)
+		formatString: 0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: f21cea91-6440-438e-a6c8-8d8805cd0b92
+
+	measure 'Active Master Accounts' =
+			
+			CALCULATE(
+			    [Master Accounts],
+			    KEEPFILTERS(Accounts[Account_Status] = "ACTIVE")
+			)
+		formatString: #,0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 51beefe5-973a-4f15-9dff-636ca33e49ac
+
+	measure 'Evaluation Accounts' =
+			
+			CALCULATE(
+			    [Total Accounts],
+			    KEEPFILTERS(
+			        Accounts[Phase] IN {"Phase 1", "Phase 2"}
+			    )
+			)
+		formatString: 0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 889a184a-ecf3-4549-9e73-cad39e3e0271
+
+	measure 'Completed Evaluations' =
+			
+			CALCULATE(
+			    [Evaluation Accounts],
+			    KEEPFILTERS(
+			        Accounts[Account_Status] IN {
+			            "PASSED",
+			            "BREACHED",
+			            "CLOSED_NOT_PASSED"
+			        }
+			    )
+			)
+		formatString: 0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: d3efa75a-a8b1-47c8-82af-233c94837fb1
+
+	measure 'Passed Evaluations' =
+			
+			CALCULATE(
+			    [Evaluation Accounts],
+			    KEEPFILTERS(Accounts[Account_Status] = "PASSED")
+			)
+		formatString: 0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: d1b22d4b-8457-4da8-bde8-6e97f4b9fc92
+
+	measure 'Failed Evaluations' =
+			
+			CALCULATE(
+			    [Evaluation Accounts],
+			    KEEPFILTERS(
+			        Accounts[Account_Status] IN {
+			            "BREACHED",
+			            "CLOSED_NOT_PASSED"
+			        }
+			    )
+			)
+		formatString: 0
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 9a335216-6a2e-452f-b3eb-015754bfc73d
+
+	measure 'Evaluation Pass Rate' =
+			
+			DIVIDE(
+			    [Passed Evaluations],
+			    [Completed Evaluations]
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 5e2c2957-7b1c-4876-90db-784759ba8014
+
+	measure 'Evaluation Failure Rate' =
+			
+			DIVIDE(
+			    [Failed Evaluations],
+			    [Completed Evaluations]
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 78d50560-fa42-41db-9a22-ce70dba4ce8a
+
+	measure 'Evaluation All Attempt Pass Rate' =
+			
+			DIVIDE(
+			    [Passed Evaluations],
+			    [Evaluation Accounts]
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 01_Account & Evaluation
+		lineageTag: cb904dc7-2efc-4333-ab55-d0a5bab5e2d5
+
+	measure 'Phase 1 Pass Rate' =
+			
+			CALCULATE(
+			    [Evaluation Pass Rate],
+			    KEEPFILTERS(Accounts[Phase] = "Phase 1")
+			)
+		formatString: #,0.00%;-#,0.00%;#,0.00%
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 48fab955-3ae7-4f59-8081-0e8933f0fee6
+
+	measure 'Phase 2 Pass Rate' =
+			
+			CALCULATE(
+			    [Evaluation Pass Rate],
+			    KEEPFILTERS(Accounts[Phase] = "Phase 2")
+			)
+		formatString: #,0.00%;-#,0.00%;#,0.00%
+		displayFolder: 01_Account & Evaluation
+		lineageTag: ed06ff55-5cc8-43a1-9b72-c6a71d75a8d1
+
+	measure 'Master Account Share' =
+			
+			DIVIDE(
+			    [Master Accounts],
+			    [Total Accounts]
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 4ec2799b-afac-4e73-8ea5-aa19c1c0fe62
+
+	measure 'Account Breach Rate' =
+			
+			DIVIDE(
+			    [Breached Accounts],
+			    [Total Accounts]
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 01_Account & Evaluation
+		lineageTag: bf86dad1-c59a-472f-a6ce-c0facb56aaa6
+
+	measure 'Average Account Capital' =
+			
+			DIVIDE(
+			    [Total Account Capital],
+			    [Total Accounts]
+			)
+		formatString: #,0.00
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 318e3894-f193-4146-af02-dccb80d93465
+
+	measure 'Phase 1 to Phase 2 Conversion' = ```
+			
+			        VAR SourceIDs =
+			            CALCULATETABLE(
+			                VALUES(Accounts[Account_ID]),
+			                Accounts[Phase] = "Phase 1",
+			                REMOVEFILTERS(Accounts[Account_Status])
+			            )
+			        VAR PromotedIDs =
+			            CALCULATETABLE(
+			                VALUES(Accounts[Parent_Account_ID]),
+			                REMOVEFILTERS(Accounts),
+			                Accounts[Phase] = "Phase 2"
+			            )
+			        RETURN
+			            DIVIDE(
+			                COUNTROWS(INTERSECT(SourceIDs, PromotedIDs)),
+			                COUNTROWS(SourceIDs)
+			            )
+			```
+		formatString: #,0.00%;-#,0.00%;#,0.00%
+		displayFolder: 01_Account & Evaluation
+		lineageTag: ae6a4cc6-5971-49ed-b55b-fde494fbe3db
+
+	measure 'Phase 2 to Master Conversion' = ```
+			
+			        VAR SourceIDs =
+			            CALCULATETABLE(
+			                VALUES(Accounts[Account_ID]),
+			                Accounts[Phase] = "Phase 2",
+			                REMOVEFILTERS(Accounts[Account_Status])
+			            )
+			        VAR PromotedIDs =
+			            CALCULATETABLE(
+			                VALUES(Accounts[Parent_Account_ID]),
+			                REMOVEFILTERS(Accounts),
+			                Accounts[Phase] = "Master"
+			            )
+			        RETURN
+			            DIVIDE(
+			                COUNTROWS(INTERSECT(SourceIDs, PromotedIDs)),
+			                COUNTROWS(SourceIDs)
+			            )
+			```
+		formatString: #,0.00%;-#,0.00%;#,0.00%
+		displayFolder: 01_Account & Evaluation
+		lineageTag: 96960f22-7cc4-4bd1-aec5-8b16751ee6f1
+
+	measure 'Lifecycle Funding Conversion' = ```
+			
+			        VAR SourceIDs =
+			            CALCULATETABLE(
+			                VALUES(Accounts[Account_ID]),
+			                Accounts[Phase] = "Phase 1",
+			                REMOVEFILTERS(Accounts[Account_Status])
+			            )
+			        VAR MasterParentIDs =
+			            CALCULATETABLE(
+			                VALUES(Accounts[Parent_Account_ID]),
+			                REMOVEFILTERS(Accounts),
+			                Accounts[Phase] = "Master"
+			            )
+			        VAR FundedRootIDs =
+			            CALCULATETABLE(
+			                VALUES(Accounts[Parent_Account_ID]),
+			                REMOVEFILTERS(Accounts),
+			                Accounts[Phase] = "Phase 2",
+			                TREATAS(
+			                    MasterParentIDs,
+			                    Accounts[Account_ID]
+			                )
+			            )
+			        RETURN
+			            DIVIDE(
+			                COUNTROWS(INTERSECT(SourceIDs, FundedRootIDs)),
+			                COUNTROWS(SourceIDs)
+			            )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 01_Account & Evaluation
+		lineageTag: b432de3a-0607-4467-8346-c30807e7f48c
+
+	measure 'Closed Trades' = ```
+			
+			        CALCULATE(
+			            [Total Trades],
+			            KEEPFILTERS(
+			                Trades[Trade_Status] IN {
+			                    "CLOSED",
+			                    "FORCE_CLOSED_BREACH"
+			                }
+			            )
+			        ) + 0
+			```
+		formatString: 0
+		displayFolder: 02_Trading_Performance
+		lineageTag: 182475cf-c2f1-4085-ad05-38536dd5f9c8
+
+	measure 'Open Trades' = ```
+			
+			        CALCULATE(
+			            [Total Trades],
+			            REMOVEFILTERS(Dim_Date),
+			            KEEPFILTERS(Trades[Trade_Status] = "OPEN")
+			        ) + 0
+			```
+		formatString: 0
+		displayFolder: 02_Trading_Performance
+		lineageTag: d02d2e83-bc19-442c-b125-9cdc77d92879
+
+	measure 'Winning Trades' = ```
+			
+			        COUNTROWS(
+			            FILTER(
+			                Trades,
+			                Trades[Trade_Status] IN {
+			                    "CLOSED",
+			                    "FORCE_CLOSED_BREACH"
+			                }
+			                && NOT ISBLANK(Trades[v5_Net_PnL])
+			                && Trades[v5_Net_PnL] > 0
+			            )
+			        ) + 0
+			```
+		formatString: 0
+		displayFolder: 02_Trading_Performance
+		lineageTag: 163c62f2-dd22-487f-9d60-343b3f404994
+
+	measure 'Losing Trades' = ```
+			
+			        COUNTROWS(
+			            FILTER(
+			                Trades,
+			                Trades[Trade_Status] IN {
+			                    "CLOSED",
+			                    "FORCE_CLOSED_BREACH"
+			                }
+			                && Trades[v5_Net_PnL] < 0
+			            )
+			        ) + 0
+			```
+		formatString: 0
+		displayFolder: 02_Trading_Performance
+		lineageTag: 2a10d1f4-9f4e-4422-bf69-bc45f1e569ac
+
+	measure 'Win Rate' = ```
+			
+			        DIVIDE([Winning Trades], [Closed Trades])
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 02_Trading_Performance
+		lineageTag: a69017a6-56ac-4b96-9fa7-741a90622b27
+
+	measure 'Average Holding Duration' = ```
+			
+			        DIVIDE(
+			            CALCULATE(
+			                AVERAGE(Trades[Holding_Seconds]),
+			                KEEPFILTERS(
+			                    Trades[Trade_Status] IN {
+			                        "CLOSED",
+			                        "FORCE_CLOSED_BREACH"
+			                    }
+			                )
+			            ),
+			            60
+			        )
+			```
+		formatString: #,0.00
+		displayFolder: 02_Trading_Performance
+		lineageTag: 1f01b001-8b28-4ee7-8a85-bea0d19ac5eb
+
+	measure 'Realized Net P&L' = ```
+			
+			        CALCULATE(
+			            SUM(Trades[v5_Net_PnL]),
+			            KEEPFILTERS(
+			                Trades[Trade_Status] IN {
+			                    "CLOSED",
+			                    "FORCE_CLOSED_BREACH"
+			                }
+			            )
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Profitability
+		lineageTag: 78264b83-b364-4cc4-a1ec-be550042c7d0
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Gross Trading Profit' = ```
+			
+			        SUMX(
+			            FILTER(
+			                Trades,
+			                Trades[Trade_Status] IN {
+			                    "CLOSED",
+			                    "FORCE_CLOSED_BREACH"
+			                }
+			                && Trades[v5_Net_PnL] > 0
+			            ),
+			            Trades[v5_Net_PnL]
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Profitability
+		lineageTag: 5993281f-b1cc-44f8-b7d2-4f9275dee368
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Gross Trading Loss' = ```
+			
+			        ABS(
+			            SUMX(
+			                FILTER(
+			                    Trades,
+			                    Trades[Trade_Status] IN {
+			                        "CLOSED",
+			                        "FORCE_CLOSED_BREACH"
+			                    }
+			                    && Trades[v5_Net_PnL] < 0
+			                ),
+			                Trades[v5_Net_PnL]
+			            )
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Profitability
+		lineageTag: 1a7c813f-9a34-4442-9ef2-06e093ec6f25
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Profit Factor' = ```
+			
+			        DIVIDE(
+			            [Gross Trading Profit],
+			            [Gross Trading Loss]
+			        )
+			```
+		formatString: 0.00
+		displayFolder: 03_Profitability
+		lineageTag: 223309a4-24dc-4522-b210-3214edb9a381
+
+	measure 'Average Win' = ```
+			
+			        DIVIDE(
+			            [Gross Trading Profit],
+			            [Winning Trades]
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Profitability
+		lineageTag: 72abefc5-41af-4c72-a859-9185ea1732ac
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Average Loss' = ```
+			
+			        DIVIDE(
+			            [Gross Trading Loss],
+			            [Losing Trades]
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Profitability
+		lineageTag: 3a1e4ed5-60bb-4566-a226-9c73438b6d7a
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Payoff Ratio' = ```
+			
+			        DIVIDE([Average Win], [Average Loss])
+			```
+		formatString: 0.00
+		displayFolder: 03_Profitability
+		lineageTag: 0d5a136b-a15b-440e-b930-20a153f10682
+
+	measure 'Trade Expectancy' = ```
+			
+			        DIVIDE([Realized Net P&L], [Closed Trades])
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Profitability
+		lineageTag: c4916785-43fe-4691-89bb-2e6d43b93e9f
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Total Commission' = ```
+			
+			        CALCULATE(
+			            SUM(Trades[v5_Commission]),
+			            KEEPFILTERS(
+			                Trades[Trade_Status] IN {
+			                    "CLOSED",
+			                    "FORCE_CLOSED_BREACH"
+			                }
+			            )
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Profitability
+		lineageTag: 67c3800e-0407-45a9-86c7-8aad723f8c63
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Total Swap' = ```
+			
+			        CALCULATE(
+			            SUM(Trades[Swap]),
+			            KEEPFILTERS(
+			                Trades[Trade_Status] IN {
+			                    "CLOSED",
+			                    "FORCE_CLOSED_BREACH"
+			                }
+			            )
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Profitability
+		lineageTag: 5f277663-897d-4d4f-b31c-63c1336443e0
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'News Deduction' = ```
+			
+			        CALCULATE(
+			            SUM(Trades[v5_News_Deduction]),
+			            KEEPFILTERS(
+			                Trades[Trade_Status] IN {
+			                    "CLOSED",
+			                    "FORCE_CLOSED_BREACH"
+			                }
+			            )
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Profitability
+		lineageTag: f4729eb1-c9d7-40a7-988e-663488b6b128
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Near-Breach Accounts' = ```
+			
+			    CALCULATE(
+			        [Total Accounts],
+			        KEEPFILTERS(Accounts[Near_Breach_Flag] = "Y")
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 04_Risk & Drawdown
+		lineageTag: 02b99b8e-082d-47df-afcb-f2e4bf2e2029
+
+	measure 'Active Near-Breach Accounts' = ```
+			
+			    CALCULATE(
+			        [Near-Breach Accounts],
+			        KEEPFILTERS(Accounts[Account_Status] = "ACTIVE")
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 04_Risk & Drawdown
+		lineageTag: 9a0fd65e-5fe1-40b9-a641-cfe345a75236
+
+	measure 'Near-Breach Account Rate' = ```
+			
+			    DIVIDE(
+			        [Near-Breach Accounts],
+			        [Total Accounts]
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 04_Risk & Drawdown
+		lineageTag: 72120b88-c521-4355-8a09-a1bf893ca1b5
+
+	measure 'Active Near-Breach Rate' = ```
+			
+			    DIVIDE(
+			        [Active Near-Breach Accounts],
+			        [Active Accounts]
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 04_Risk & Drawdown
+		lineageTag: 0d97ca66-ef47-4a33-829e-42ebe5a353c4
+
+	measure 'Average Peak Daily Loss Utilisation' = ```
+			
+			    DIVIDE(
+			        AVERAGE(
+			            Accounts[Peak_Daily_Loss_Utilisation_Pct]
+			        ),
+			        100
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 04_Risk & Drawdown
+		lineageTag: e5eb5a69-2383-4cbd-aeb6-f3ef60b6d79c
+
+	measure 'Average Peak Max Loss Utilisation' = ```
+			
+			    DIVIDE(
+			        AVERAGE(
+			            Accounts[Peak_Max_Loss_Utilisation_Pct]
+			        ),
+			        100
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 04_Risk & Drawdown
+		lineageTag: fbc51c8d-a674-4afc-a742-ac3a3c4c53d7
+
+	measure 'Maximum Daily Loss Utilisation' = ```
+			
+			    DIVIDE(
+			        MAX(
+			            Accounts[Peak_Daily_Loss_Utilisation_Pct]
+			        ),
+			        100
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 04_Risk & Drawdown
+		lineageTag: 66726e88-9066-4bb4-a0b6-b0237e0bbbaf
+
+	measure 'Maximum Max Loss Utilisation' = ```
+			
+			    DIVIDE(
+			        MAX(
+			            Accounts[Peak_Max_Loss_Utilisation_Pct]
+			        ),
+			        100
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 04_Risk & Drawdown
+		lineageTag: 6b87060a-3725-4ec9-9b11-96a68efdddce
+
+	measure 'Risk Account Days' = ```
+			
+			    COUNTROWS(Daily_Risk) + 0
+			```
+		formatString: 0
+		displayFolder: 04_Risk & Drawdown
+		lineageTag: f4ad2cd4-3bce-493a-afb3-21dae4f57380
+
+	measure 'Minimum Overall Loss Buffer' = ```
+			
+			    MIN(Daily_Risk[Min_Overall_Loss_Buffer])
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 04_Risk & Drawdown
+		lineageTag: 67839d6e-8df9-401c-9065-6e523c19cd9d
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Latest Observed Equity' = ```
+			
+			    SUMX(
+			        VALUES(Accounts[Account_ID]),
+			        VAR LatestSnapshot =
+			            CALCULATETABLE(
+			                TOPN(
+			                    1,
+			                    Account_Snapshots,
+			                    Account_Snapshots[v5_Timestamp_UTC], DESC,
+			                    Account_Snapshots[Snapshot_ID], DESC
+			                )
+			            )
+			        RETURN
+			            SUMX(
+			                LatestSnapshot,
+			                Account_Snapshots[v5_Equity]
+			            )
+			    )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 04_Risk & Drawdown
+		lineageTag: 7ac23c1f-6acb-4055-af0e-b37c86523e6d
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Latest Observed Active Equity' = ```
+			
+			    CALCULATE(
+			        [Latest Observed Equity],
+			        KEEPFILTERS(Accounts[Account_Status] = "ACTIVE")
+			    )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 04_Risk & Drawdown
+		lineageTag: e63dcbed-5c52-4a34-ba0d-bb0822a76c5a
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Total Logged Events' = ```
+			
+			    COUNTROWS(Breach_Log) + 0
+			```
+		formatString: 0
+		displayFolder: 05_Breach & Compliance
+		lineageTag: d2b8deb6-9026-4fcc-b2c5-28cd03291d43
+
+	measure 'Hard Breach Events' = ```
+			
+			    CALCULATE(
+			        [Total Logged Events],
+			        KEEPFILTERS(Breach_Log[Severity] = "HARD_BREACH")
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 05_Breach & Compliance
+		lineageTag: f461d172-7f9e-4a10-b508-efc5fd1345fb
+
+	measure 'Soft Breach Events' = ```
+			
+			    CALCULATE(
+			        [Total Logged Events],
+			        KEEPFILTERS(Breach_Log[Severity] = "SOFT_BREACH")
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 05_Breach & Compliance
+		lineageTag: ac08025a-7144-40fc-80c8-add3ea7738f3
+
+	measure 'Risk Alert Events' = ```
+			
+			    CALCULATE(
+			        [Total Logged Events],
+			        KEEPFILTERS(Breach_Log[Severity] = "ALERT")
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 05_Breach & Compliance
+		lineageTag: 8980f724-5978-4fd1-8289-a8e89d35f57f
+
+	measure 'Total Breach Events' = ```
+			
+			    [Hard Breach Events] + [Soft Breach Events]
+			```
+		formatString: 0
+		displayFolder: 05_Breach & Compliance
+		lineageTag: 03b549de-a31d-434c-990d-5d51064b7ab7
+
+	measure 'Hard Breach Event Share' = ```
+			
+			    DIVIDE(
+			        [Hard Breach Events],
+			        [Total Breach Events]
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 05_Breach & Compliance
+		lineageTag: 980a61ff-f19c-4505-8221-742811d34ed6
+
+	measure 'Hard Breach Affected Accounts' = ```
+			
+			    CALCULATE(
+			        DISTINCTCOUNTNOBLANK(Breach_Log[Account_ID]),
+			        KEEPFILTERS(Breach_Log[Severity] = "HARD_BREACH")
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 05_Breach & Compliance
+		lineageTag: fbe52d76-2ce6-4f78-a6ea-8d933e43de90
+
+	measure 'Recorded Strikes' = ```
+			
+			    SUM(Accounts[Strike_Count]) + 0
+			```
+		formatString: 0
+		displayFolder: 05_Breach & Compliance
+		lineageTag: ac86258a-e960-4411-a461-a3ed34cc0170
+
+	measure 'Logged Strike Events' = ```
+			
+			    CALCULATE(
+			        [Total Logged Events],
+			        KEEPFILTERS(Breach_Log[Breach_Code] = "BR-S02")
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 05_Breach & Compliance
+		lineageTag: fc98adaa-0a53-46f6-9203-2c162bdea04d
+
+	measure 'Master News Breach Events' = ```
+			
+			    CALCULATE(
+			        [Total Logged Events],
+			        KEEPFILTERS(Breach_Log[Breach_Code] = "BR-S01")
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 05_Breach & Compliance
+		lineageTag: c383a18f-6559-4ab7-a7f4-389235e76fc6
+
+	measure 'News-Adjusted Net P&L' = ```
+			
+			    [Realized Net P&L] - [News Deduction]
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Profitability
+		lineageTag: 2017d425-7d7f-4c8d-b1ee-4e4c740181e0
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'News-Adjusted Trade Expectancy' = ```
+			
+			    DIVIDE(
+			        [News-Adjusted Net P&L],
+			        [Closed Trades]
+			    )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Profitability
+		lineageTag: 3bf9798b-5a30-495a-a243-2cd37c79bcf2
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Legacy Logged Profit Adjustment' = ```
+			
+			    SUM(Breach_Log[Profit_Adjustment])
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Profitability
+		lineageTag: 41a94257-4c5b-48f1-8449-e1bd4177b979
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Total Reward Cycles' = ```
+			
+			    COUNTROWS(Reward_Cycles) + 0
+			```
+		formatString: 0
+		displayFolder: 06_Reward & Payout
+		lineageTag: c8f8a21e-3507-4bba-8276-b27547a41505
+
+	measure 'Eligible Reward Cycles' = ```
+			
+			    CALCULATE(
+			        [Total Reward Cycles],
+			        KEEPFILTERS(
+			            Reward_Cycles[Eligibility_Result] = "ELIGIBLE"
+			        )
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 06_Reward & Payout
+		lineageTag: 47939f77-c19f-4649-819c-a6dda2b07909
+
+	measure 'Ineligible Reward Cycles' = ```
+			
+			    CALCULATE(
+			        [Total Reward Cycles],
+			        KEEPFILTERS(
+			            Reward_Cycles[Eligibility_Result] = "INELIGIBLE"
+			        )
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 06_Reward & Payout
+		lineageTag: 96dae7ae-4138-4679-9d30-0e47b9d49c30
+
+	measure 'Pending Reward Cycles' = ```
+			
+			    CALCULATE(
+			        [Total Reward Cycles],
+			        KEEPFILTERS(
+			            Reward_Cycles[Reward_Status] = "PENDING_CYCLE_OPEN"
+			        )
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 06_Reward & Payout
+		lineageTag: 5853d60c-03ed-494a-a65d-872b1c5346c5
+
+	measure 'Evaluated Reward Cycles' = ```
+			
+			    [Eligible Reward Cycles] + [Ineligible Reward Cycles]
+			```
+		formatString: 0
+		displayFolder: 06_Reward & Payout
+		lineageTag: e0362393-7c24-4e51-b8b2-f0a9c2b26141
+
+	measure 'Reward Eligibility Rate' = ```
+			
+			    DIVIDE(
+			        [Eligible Reward Cycles],
+			        [Evaluated Reward Cycles]
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 06_Reward & Payout
+		lineageTag: 3e8af2e6-3c37-4793-bf22-1e98a9576904
+
+	measure 'Requested Reward Cycles' = ```
+			
+			    CALCULATE(
+			        [Total Reward Cycles],
+			        KEEPFILTERS(
+			            Reward_Cycles[Reward_Status] = "REQUESTED"
+			        )
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 06_Reward & Payout
+		lineageTag: 2be04058-b371-4566-80f8-472cbede9ac8
+
+	measure 'Available Reward Cycles' = ```
+			
+			    CALCULATE(
+			        [Total Reward Cycles],
+			        KEEPFILTERS(
+			            Reward_Cycles[Reward_Status] = "AVAILABLE"
+			        )
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 06_Reward & Payout
+		lineageTag: 9eb5eb7f-7465-4aaa-9bb5-fb87abd25272
+
+	measure 'Superseded Reward Cycles' = ```
+			
+			    CALCULATE(
+			        [Total Reward Cycles],
+			        KEEPFILTERS(
+			            Reward_Cycles[Reward_Status] = "SUPERSEDED"
+			        )
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 06_Reward & Payout
+		lineageTag: 290cac02-fb63-4295-ba53-32c196e282bd
+
+	measure 'Requested Trader Reward' = ```
+			
+			    CALCULATE(
+			        SUM(Reward_Cycles[Trader_Reward]),
+			        KEEPFILTERS(
+			            Reward_Cycles[Reward_Status] = "REQUESTED"
+			        )
+			    ) + 0
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 06_Reward & Payout
+		lineageTag: 16204561-1b9f-4b0a-91a7-d312499a62ba
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Available Trader Reward' = ```
+			
+			    CALCULATE(
+			        SUM(Reward_Cycles[Trader_Reward]),
+			        KEEPFILTERS(
+			            Reward_Cycles[Reward_Status] = "AVAILABLE"
+			        )
+			    ) + 0
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 06_Reward & Payout
+		lineageTag: 42ad302a-cae3-4327-adaf-df4199511280
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Requested Firm Share' = ```
+			
+			    CALCULATE(
+			        SUM(Reward_Cycles[Firm_Share]),
+			        KEEPFILTERS(
+			            Reward_Cycles[Reward_Status] = "REQUESTED"
+			        )
+			    ) + 0
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 06_Reward & Payout
+		lineageTag: ed87d151-b868-4b69-b096-f40bc6138ae5
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Requested Gross Eligible Profit' = ```
+			
+			    CALCULATE(
+			        SUM(Reward_Cycles[Gross_Eligible_Profit]),
+			        KEEPFILTERS(
+			            Reward_Cycles[Reward_Status] = "REQUESTED"
+			        )
+			    ) + 0
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 06_Reward & Payout
+		lineageTag: 8ebc5126-d88a-4b7b-90de-8f19cabcc51a
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Effective Trader Reward Split' = ```
+			
+			    DIVIDE(
+			        [Requested Trader Reward],
+			        [Requested Gross Eligible Profit]
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 06_Reward & Payout
+		lineageTag: de7296f1-78c5-4fbc-9562-a0b3315894a8
+
+	measure 'Average Requested Reward' = ```
+			
+			    DIVIDE(
+			        [Requested Trader Reward],
+			        [Requested Reward Cycles]
+			    )
+			```
+		displayFolder: 06_Reward & Payout
+		lineageTag: 71bd31d1-2c74-46e3-8d0b-3155023ab70b
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Reward Requesting Accounts' = ```
+			
+			    CALCULATE(
+			        DISTINCTCOUNTNOBLANK(Reward_Cycles[Account_ID]),
+			        KEEPFILTERS(
+			            Reward_Cycles[Reward_Status] = "REQUESTED"
+			        )
+			    ) + 0
+			```
+		formatString: 0
+		displayFolder: 06_Reward & Payout
+		lineageTag: c2e1e5d7-d7fa-43d6-89b4-e1fe3feaa6c5
+
+	measure 'Reporting As Of Date' = ```
+			
+			    VAR CutoffDate =
+			        CALCULATE(
+			            MAX(Accounts[Data_Cutoff_Date]),
+			            REMOVEFILTERS()
+			        )
+			    VAR SelectedEnd =
+			        MAX(Dim_Date[Date])
+			    VAR SelectedStart =
+			        MIN(Dim_Date[Date])
+			    RETURN
+			        IF(
+			            NOT ISBLANK(CutoffDate)
+			                && SelectedStart <= CutoffDate,
+			            MIN(SelectedEnd, CutoffDate)
+			        )
+			```
+		formatString: General Date
+		displayFolder: 07_Time Intelligence
+		lineageTag: 2e98122e-bea1-4466-9615-47ad5a41ff41
+
+	measure 'Net P&L MTD' = ```
+			
+			    VAR EndDate = [Reporting As Of Date]
+			    VAR StartDate =
+			        DATE(YEAR(EndDate), MONTH(EndDate), 1)
+			    RETURN
+			        IF(
+			            NOT ISBLANK(EndDate),
+			            CALCULATE(
+			                [Realized Net P&L],
+			                FILTER(
+			                    ALL(Dim_Date),
+			                    Dim_Date[Date] >= StartDate
+			                        && Dim_Date[Date] <= EndDate
+			                )
+			            )
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 07_Time Intelligence
+		lineageTag: 7689c4b1-d151-4fb6-a8c5-782226a8fd46
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Net P&L QTD' = ```
+			
+			    VAR EndDate = [Reporting As Of Date]
+			    VAR StartDate =
+			        DATE(
+			            YEAR(EndDate),
+			            INT((MONTH(EndDate) - 1) / 3) * 3 + 1,
+			            1
+			        )
+			    RETURN
+			        IF(
+			            NOT ISBLANK(EndDate),
+			            CALCULATE(
+			                [Realized Net P&L],
+			                FILTER(
+			                    ALL(Dim_Date),
+			                    Dim_Date[Date] >= StartDate
+			                        && Dim_Date[Date] <= EndDate
+			                )
+			            )
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 07_Time Intelligence
+		lineageTag: 938a2351-17a0-436b-8f82-af9886d87657
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Net P&L YTD' = ```
+			
+			    VAR EndDate = [Reporting As Of Date]
+			    VAR StartDate =
+			        DATE(YEAR(EndDate), 1, 1)
+			    RETURN
+			        IF(
+			            NOT ISBLANK(EndDate),
+			            CALCULATE(
+			                [Realized Net P&L],
+			                FILTER(
+			                    ALL(Dim_Date),
+			                    Dim_Date[Date] >= StartDate
+			                        && Dim_Date[Date] <= EndDate
+			                )
+			            )
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 07_Time Intelligence
+		lineageTag: 7c91f670-cb9a-47af-86ed-0af7e614bd8f
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Net P&L Previous Month' = ```
+			
+			    VAR EndDate = [Reporting As Of Date]
+			    VAR PreviousEnd = EOMONTH(EndDate, -1)
+			    VAR PreviousStart = EOMONTH(EndDate, -2) + 1
+			    RETURN
+			        IF(
+			            NOT ISBLANK(EndDate),
+			            CALCULATE(
+			                [Realized Net P&L],
+			                FILTER(
+			                    ALL(Dim_Date),
+			                    Dim_Date[Date] >= PreviousStart
+			                        && Dim_Date[Date] <= PreviousEnd
+			                )
+			            )
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 07_Time Intelligence
+		lineageTag: 50d1d7a3-7797-4bbb-9c7a-8cebc98ea270
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Net P&L MoM Change' = ```
+			
+			    VAR CurrentPnL = [Net P&L MTD]
+			    VAR PreviousPnL = [Net P&L Previous Month]
+			    RETURN
+			        IF(
+			            NOT ISBLANK(CurrentPnL)
+			                && NOT ISBLANK(PreviousPnL),
+			            DIVIDE(
+			                CurrentPnL - PreviousPnL,
+			                ABS(PreviousPnL)
+			            )
+			        )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 07_Time Intelligence
+		lineageTag: 594b953b-8ae3-41f6-b6a1-0dc86c8179b1
+
+	measure 'Net P&L Rolling 30 Days' = ```
+			
+			    VAR EndDate = [Reporting As Of Date]
+			    VAR StartDate = EndDate - 29
+			    RETURN
+			        IF(
+			            NOT ISBLANK(EndDate),
+			            CALCULATE(
+			                [Realized Net P&L],
+			                FILTER(
+			                    ALL(Dim_Date),
+			                    Dim_Date[Date] >= StartDate
+			                        && Dim_Date[Date] <= EndDate
+			                )
+			            )
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 07_Time Intelligence
+		lineageTag: be94f88e-af30-4127-91e2-3352aca5f113
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Closed Trades MTD' = ```
+			
+			    VAR EndDate = [Reporting As Of Date]
+			    VAR StartDate =
+			        DATE(YEAR(EndDate), MONTH(EndDate), 1)
+			    RETURN
+			        IF(
+			            NOT ISBLANK(EndDate),
+			            CALCULATE(
+			                [Closed Trades],
+			                FILTER(
+			                    ALL(Dim_Date),
+			                    Dim_Date[Date] >= StartDate
+			                        && Dim_Date[Date] <= EndDate
+			                )
+			            )
+			        )
+			```
+		formatString: 0
+		displayFolder: 07_Time Intelligence
+		lineageTag: f944a24c-276e-4d9a-9591-4d31047277ef
+
+	measure 'Win Rate MTD' = ```
+			
+			    VAR EndDate = [Reporting As Of Date]
+			    VAR StartDate =
+			        DATE(YEAR(EndDate), MONTH(EndDate), 1)
+			    RETURN
+			        IF(
+			            NOT ISBLANK(EndDate),
+			            CALCULATE(
+			                [Win Rate],
+			                FILTER(
+			                    ALL(Dim_Date),
+			                    Dim_Date[Date] >= StartDate
+			                        && Dim_Date[Date] <= EndDate
+			                )
+			            )
+			        )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 07_Time Intelligence
+		lineageTag: 66dd1d7d-8a4c-43a1-b1e9-77e5099ca64f
+
+	measure 'Requested Trader Reward MTD' = ```
+			
+			    VAR EndDate = [Reporting As Of Date]
+			    VAR StartDate =
+			        DATE(YEAR(EndDate), MONTH(EndDate), 1)
+			    RETURN
+			        IF(
+			            NOT ISBLANK(EndDate),
+			            CALCULATE(
+			                [Requested Trader Reward],
+			                FILTER(
+			                    ALL(Dim_Date),
+			                    Dim_Date[Date] >= StartDate
+			                        && Dim_Date[Date] <= EndDate
+			                )
+			            )
+			        )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 07_Time Intelligence
+		lineageTag: d1fb2478-5fb4-4b48-990c-5bff16e43e9f
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Active Account Rate' = ```
+			
+			    DIVIDE(
+			        [Active Accounts],
+			        [Total Accounts]
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 08_Executive KPIs
+		lineageTag: 319c3c83-526e-496b-b60f-85db4081e7a3
+
+	measure 'Active Master Account Rate' = ```
+			
+			    DIVIDE(
+			        [Active Master Accounts],
+			        [Master Accounts]
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 08_Executive KPIs
+		lineageTag: a4b2ccd1-2818-4fd5-9744-dd184d49b4f9
+
+	measure 'News Deduction Impact Rate' = ```
+			
+			    DIVIDE(
+			        [News Deduction],
+			        ABS([Realized Net P&L])
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 08_Executive KPIs
+		lineageTag: 6ad6b6d6-50a5-4ab0-9717-483ff87116d1
+
+	measure 'Dynamic Reporting Period' = ```
+			
+			    VAR EndDate = [Reporting As Of Date]
+			    VAR StartDate = MIN(Dim_Date[Date])
+			    RETURN
+			        IF(
+			            ISBLANK(EndDate),
+			            "No reporting data",
+			            FORMAT(StartDate, "dd MMM yyyy")
+			                & " - "
+			                & FORMAT(EndDate, "dd MMM yyyy")
+			        )
+			```
+		displayFolder: 09_Dynamic Indicators
+		lineageTag: 08df14c4-e255-4c4c-a6ea-c68b292c192f
+
+	measure 'Profitability Status' = ```
+			
+			    VAR CurrentPnL = [Realized Net P&L]
+			    RETURN
+			        SWITCH(
+			            TRUE(),
+			            ISBLANK(CurrentPnL), "NO DATA",
+			            CurrentPnL > 0, "PROFITABLE",
+			            CurrentPnL < 0, "LOSS-MAKING",
+			            "BREAK-EVEN"
+			        )
+			```
+		displayFolder: 09_Dynamic Indicators
+		lineageTag: b96dff42-2d05-4b2f-8b2c-29214653acd3
+
+	measure 'Monthly Performance Direction' = ```
+			
+			    VAR Growth = [Net P&L MoM Change]
+			    RETURN
+			        SWITCH(
+			            TRUE(),
+			            ISBLANK(Growth), "NO COMPARISON",
+			            Growth > 0, "IMPROVING",
+			            Growth < 0, "DECLINING",
+			            "STABLE"
+			        )
+			```
+		displayFolder: 09_Dynamic Indicators
+		lineageTag: fe80ed8f-be09-406d-a562-a54309413b87
+
+	column Placeholder
+		formatString: 0
+		lineageTag: 68414479-2ceb-4ede-99d4-6bfe3ce7e208
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Placeholder]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Measures = calculated
+		mode: import
+		source =
+				
+				DATATABLE(
+				    "Placeholder", INTEGER,
+				    {{0}}
+				)
+
+	annotation PBI_Id = 3461fb2073f74061a0c6b969f47ce9b1
+

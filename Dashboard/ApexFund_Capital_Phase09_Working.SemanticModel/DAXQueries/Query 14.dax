@@ -1,0 +1,147 @@
+EVALUATE
+
+VAR ExpectedRequestedReward =
+    5803.20 + 26148.77 + 36983.90
+
+VAR ExpectedFirmShare =
+    1450.80 + 8494.14 + 27587.24
+
+VAR ExpectedGrossProfit =
+    7254.00 + 34642.91 + 64571.14
+
+VAR ExpectedRequestingAccounts =
+    COUNTROWS(
+        SUMMARIZE(
+            FILTER(
+                Reward_Cycles,
+                Reward_Cycles[Reward_Status] = "REQUESTED"
+                    && NOT ISBLANK(Reward_Cycles[Account_ID])
+            ),
+            Reward_Cycles[Account_ID]
+        )
+    )
+
+VAR QAResults =
+    UNION(
+
+        ROW(
+            "QA_Check", "69 - Total Reward Cycles",
+            "Expected", 500,
+            "Actual", [Total Reward Cycles]
+        ),
+
+        ROW(
+            "QA_Check", "70 - Eligible Reward Cycles",
+            "Expected", 95,
+            "Actual", [Eligible Reward Cycles]
+        ),
+
+        ROW(
+            "QA_Check", "71 - Ineligible Reward Cycles",
+            "Expected", 391,
+            "Actual", [Ineligible Reward Cycles]
+        ),
+
+        ROW(
+            "QA_Check", "72 - Pending Reward Cycles",
+            "Expected", 14,
+            "Actual", [Pending Reward Cycles]
+        ),
+
+        ROW(
+            "QA_Check", "73 - Evaluated Reward Cycles",
+            "Expected", 486,
+            "Actual", [Evaluated Reward Cycles]
+        ),
+
+        ROW(
+            "QA_Check", "74 - Reward Eligibility Rate",
+            "Expected", DIVIDE(95,486),
+            "Actual", [Reward Eligibility Rate]
+        ),
+
+        ROW(
+            "QA_Check", "75 - Requested Reward Cycles",
+            "Expected", 81,
+            "Actual", [Requested Reward Cycles]
+        ),
+
+        ROW(
+            "QA_Check", "76 - Available Reward Cycles",
+            "Expected", 2,
+            "Actual", [Available Reward Cycles]
+        ),
+
+        ROW(
+            "QA_Check", "77 - Superseded Reward Cycles",
+            "Expected", 12,
+            "Actual", [Superseded Reward Cycles]
+        ),
+
+        ROW(
+            "QA_Check", "78 - Requested Trader Reward",
+            "Expected", ExpectedRequestedReward,
+            "Actual", [Requested Trader Reward]
+        ),
+
+        ROW(
+            "QA_Check", "79 - Available Trader Reward",
+            "Expected", 530.47,
+            "Actual", [Available Trader Reward]
+        ),
+
+        ROW(
+            "QA_Check", "80 - Requested Firm Share",
+            "Expected", ExpectedFirmShare,
+            "Actual", [Requested Firm Share]
+        ),
+
+        ROW(
+            "QA_Check", "81 - Requested Gross Eligible Profit",
+            "Expected", ExpectedGrossProfit,
+            "Actual", [Requested Gross Eligible Profit]
+        ),
+
+        ROW(
+            "QA_Check", "82 - Effective Trader Reward Split",
+            "Expected",
+                DIVIDE(
+                    ExpectedRequestedReward,
+                    ExpectedGrossProfit
+                ),
+            "Actual", [Effective Trader Reward Split]
+        ),
+
+        ROW(
+            "QA_Check", "83 - Average Requested Reward",
+            "Expected",
+                DIVIDE(ExpectedRequestedReward,81),
+            "Actual", [Average Requested Reward]
+        ),
+
+        ROW(
+            "QA_Check", "84 - Reward Requesting Accounts",
+            "Expected", ExpectedRequestingAccounts,
+            "Actual", [Reward Requesting Accounts]
+        )
+    )
+
+RETURN
+    ADDCOLUMNS(
+        QAResults,
+
+        "Difference",
+            ROUND([Actual] - [Expected],8),
+
+        "QA_Status",
+            SWITCH(
+                TRUE(),
+                ISBLANK([Actual])
+                    || ISBLANK([Expected]), "REVIEW",
+                ABS([Actual] - [Expected])
+                    <= 0.000001, "PASS",
+                "FAIL"
+            )
+    )
+
+ORDER BY [QA_Check]

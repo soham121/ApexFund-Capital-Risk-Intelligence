@@ -1,0 +1,87 @@
+EVALUATE
+
+ROW(
+    "Calendar_Start",
+        MIN(Dim_Date[Date]),
+
+    "Calendar_End",
+        MAX(Dim_Date[Date]),
+
+    "Calendar_Days",
+        COUNTROWS(Dim_Date),
+
+    "First_Trade_Close_Date",
+        MIN(Trades[v5_Close_Day]),
+
+    "Last_Trade_Close_Date",
+        MAX(Trades[v5_Close_Day]),
+
+    "First_Risk_Date",
+        MIN(Daily_Risk[Trading_Date_Platform]),
+
+    "Last_Risk_Date",
+        MAX(Daily_Risk[Trading_Date_Platform]),
+
+    "First_Breach_Date",
+        MIN(Breach_Log[Trading_Date_Platform]),
+
+    "Last_Breach_Date",
+        MAX(Breach_Log[Trading_Date_Platform]),
+
+    "First_Reward_Cycle_End",
+        MIN(Reward_Cycles[Cycle_End]),
+
+    "Last_Reward_Cycle_End",
+        MAX(Reward_Cycles[Cycle_End]),
+
+    "Dataset_Cutoff_Date",
+        MAX(Accounts[Data_Cutoff_Date])
+)
+
+EVALUATE
+
+FILTER(
+    SUMMARIZECOLUMNS(
+        Dim_Date[Year],
+        Dim_Date[Month_Number],
+        Dim_Date[Year_Month],
+
+        "Closed_Trades",
+            [Closed Trades],
+
+        "Winning_Trades",
+            [Winning Trades],
+
+        "Realized_Net_PnL",
+            [Realized Net P&L],
+
+        "News_Adjusted_Net_PnL",
+            [News-Adjusted Net P&L],
+
+        "Win_Rate",
+            [Win Rate],
+
+        "Hard_Breach_Events",
+            [Hard Breach Events],
+
+        "Total_Breach_Events",
+            [Total Breach Events],
+
+        "Reward_Cycles",
+            [Total Reward Cycles],
+
+        "Requested_Reward_Cycles",
+            [Requested Reward Cycles],
+
+        "Requested_Trader_Reward",
+            [Requested Trader Reward]
+    ),
+
+    [Closed_Trades] > 0
+        || [Total_Breach_Events] > 0
+        || [Reward_Cycles] > 0
+)
+
+ORDER BY
+    Dim_Date[Year],
+    Dim_Date[Month_Number]

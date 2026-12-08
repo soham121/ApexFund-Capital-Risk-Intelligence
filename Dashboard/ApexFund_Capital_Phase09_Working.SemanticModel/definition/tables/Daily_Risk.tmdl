@@ -1,0 +1,361 @@
+table Daily_Risk
+	lineageTag: 1a669a28-ee88-4690-9dfc-047995bf2d49
+
+	column Daily_Risk_ID
+		dataType: string
+		lineageTag: c93bfb6b-3221-4983-8cac-adb760168ce7
+		summarizeBy: none
+		sourceColumn: Daily_Risk_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Account_ID
+		dataType: string
+		lineageTag: ec7d52a1-b1bf-46ef-8fa8-3c3d79ff7252
+		summarizeBy: none
+		sourceColumn: Account_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trading_Date_Platform
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 2cefc74d-4ab1-44b4-809f-20c4b8a6bf14
+		summarizeBy: none
+		sourceColumn: Trading_Date_Platform
+
+		annotation SummarizationSetBy = Automatic
+
+	column Account_Phase
+		dataType: string
+		lineageTag: 5f95dedd-4684-4b80-ad4e-083334132c90
+		summarizeBy: none
+		sourceColumn: Account_Phase
+
+		annotation SummarizationSetBy = Automatic
+
+	column Opening_Timestamp_UTC
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 2c63d26a-4112-4a35-870b-c67377da4f7a
+		summarizeBy: none
+		sourceColumn: Opening_Timestamp_UTC
+
+		annotation SummarizationSetBy = Automatic
+
+	column UTC_Offset_Hours
+		dataType: int64
+		formatString: 0
+		lineageTag: e772bc1f-b919-4ba5-98d3-70c1dfe1869e
+		summarizeBy: sum
+		sourceColumn: UTC_Offset_Hours
+
+		annotation SummarizationSetBy = Automatic
+
+	column Opening_Balance
+		dataType: double
+		lineageTag: fe1f875b-e0dc-48aa-a2ea-94301195fae2
+		summarizeBy: sum
+		sourceColumn: Opening_Balance
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Opening_Equity
+		dataType: double
+		lineageTag: 46280785-5696-4822-bc42-b771895f04ee
+		summarizeBy: sum
+		sourceColumn: Opening_Equity
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Daily_Baseline
+		dataType: double
+		lineageTag: d5de4440-b0b6-461f-9e1d-97e1e3a944d4
+		summarizeBy: sum
+		sourceColumn: Daily_Baseline
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column DailyLossPct
+		dataType: int64
+		formatString: 0
+		lineageTag: 1c7fe6d9-90c0-47b1-9f58-8e015846e623
+		summarizeBy: sum
+		sourceColumn: DailyLossPct
+
+		annotation SummarizationSetBy = Automatic
+
+	column Daily_Loss_Amount
+		dataType: double
+		lineageTag: 4185858f-23d8-4b31-b184-36edf36293a1
+		summarizeBy: sum
+		sourceColumn: Daily_Loss_Amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Daily_Equity_Floor
+		dataType: double
+		lineageTag: c95395a1-2692-4c21-9c05-cd5493928487
+		summarizeBy: sum
+		sourceColumn: Daily_Equity_Floor
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Min_Intraday_Equity
+		dataType: double
+		lineageTag: d5240bce-b479-4fe2-924a-30c8731f92b3
+		summarizeBy: sum
+		sourceColumn: Min_Intraday_Equity
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Min_Intraday_Equity_Time_UTC
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 30e94808-d898-4425-a9b3-350c26218d32
+		summarizeBy: none
+		sourceColumn: Min_Intraday_Equity_Time_UTC
+
+		annotation SummarizationSetBy = Automatic
+
+	column Max_Intraday_Equity
+		dataType: double
+		lineageTag: 0b1b4f99-4725-4814-8d3f-6ade5b45c8da
+		summarizeBy: sum
+		sourceColumn: Max_Intraday_Equity
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Closing_Balance
+		dataType: double
+		lineageTag: 4e43cf18-187e-4e6f-a435-6d0d4120b326
+		summarizeBy: sum
+		sourceColumn: Closing_Balance
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Closing_Equity
+		dataType: double
+		lineageTag: 160fee23-bbec-4b76-991b-c9acf05da516
+		summarizeBy: sum
+		sourceColumn: Closing_Equity
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Trades_Opened
+		dataType: int64
+		formatString: 0
+		lineageTag: fb16a2cb-370c-45ca-bb2b-0ba1307c97ed
+		summarizeBy: sum
+		sourceColumn: Trades_Opened
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trades_Closed
+		dataType: int64
+		formatString: 0
+		lineageTag: c805414c-46ac-4f90-980a-86e81e9989ad
+		summarizeBy: sum
+		sourceColumn: Trades_Closed
+
+		annotation SummarizationSetBy = Automatic
+
+	column Qualifying_Trading_Day
+		dataType: string
+		lineageTag: 28ca27ce-0840-4eeb-be71-4cd8ad503163
+		summarizeBy: none
+		sourceColumn: Qualifying_Trading_Day
+
+		annotation SummarizationSetBy = Automatic
+
+	column Gross_Closed_PnL
+		dataType: double
+		lineageTag: d5bd0c09-73ff-4c40-897e-0f082199ea83
+		summarizeBy: sum
+		sourceColumn: Gross_Closed_PnL
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Commissions
+		dataType: double
+		lineageTag: 9068de08-0793-4b71-bff2-01532a5f6973
+		summarizeBy: sum
+		sourceColumn: Commissions
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Swaps
+		dataType: double
+		lineageTag: 97799f5e-d8a7-40c7-999d-4a7fbd0a08c2
+		summarizeBy: sum
+		sourceColumn: Swaps
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Net_Closed_PnL
+		dataType: double
+		lineageTag: 668aaba6-b46f-45c8-bf54-99320eaec6bc
+		summarizeBy: sum
+		sourceColumn: Net_Closed_PnL
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Open_Positions_EOD
+		dataType: int64
+		formatString: 0
+		lineageTag: b17bace3-0aef-4e3b-afa8-2ebdc265dfb1
+		summarizeBy: sum
+		sourceColumn: Open_Positions_EOD
+
+		annotation SummarizationSetBy = Automatic
+
+	column Peak_Daily_Loss_Used
+		dataType: double
+		lineageTag: 1f298dd7-cf94-4684-8b1a-4bc9e5f96f28
+		summarizeBy: sum
+		sourceColumn: Peak_Daily_Loss_Used
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Peak_Daily_Loss_Utilisation_Pct
+		dataType: double
+		lineageTag: 53045bc6-729a-4701-84f3-025d194a615c
+		summarizeBy: sum
+		sourceColumn: Peak_Daily_Loss_Utilisation_Pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Max_Loss_Floor
+		dataType: int64
+		formatString: 0
+		lineageTag: 6a03b943-d4ce-4e80-91f9-da5287da7889
+		summarizeBy: sum
+		sourceColumn: Max_Loss_Floor
+
+		annotation SummarizationSetBy = Automatic
+
+	column Min_Overall_Loss_Buffer
+		dataType: double
+		lineageTag: a5bb5703-6861-4cb7-87ac-7255f9b3b1f1
+		summarizeBy: sum
+		sourceColumn: Min_Overall_Loss_Buffer
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Peak_Max_Loss_Utilisation_Pct
+		dataType: double
+		lineageTag: 002d9a62-e826-4437-93be-3967218d7e5d
+		summarizeBy: sum
+		sourceColumn: Peak_Max_Loss_Utilisation_Pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Daily_Loss_Breach
+		dataType: string
+		lineageTag: 45c691c8-e349-465b-a391-bebe386d4663
+		summarizeBy: none
+		sourceColumn: Daily_Loss_Breach
+
+		annotation SummarizationSetBy = Automatic
+
+	column Max_Loss_Breach
+		dataType: string
+		lineageTag: 4b9ca12f-6eb3-49c5-86ac-9397759533d4
+		summarizeBy: none
+		sourceColumn: Max_Loss_Breach
+
+		annotation SummarizationSetBy = Automatic
+
+	column Near_Breach_Flag
+		dataType: string
+		lineageTag: 04b8a9f3-a740-4471-ae1a-15335d768279
+		summarizeBy: none
+		sourceColumn: Near_Breach_Flag
+
+		annotation SummarizationSetBy = Automatic
+
+	column Striking_System_Applicable
+		dataType: string
+		lineageTag: d4eedbb3-dff1-4a6b-97d2-2c5434f0b46a
+		summarizeBy: none
+		sourceColumn: Striking_System_Applicable
+
+		annotation SummarizationSetBy = Automatic
+
+	column Peak_Trade_Idea_Loss_Pct
+		dataType: double
+		lineageTag: dfb96b15-965a-4935-a897-b42b9568d05a
+		summarizeBy: sum
+		sourceColumn: Peak_Trade_Idea_Loss_Pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Strikes_Issued_Today
+		dataType: int64
+		formatString: 0
+		lineageTag: 2f9de95d-f8e8-4f0d-bf5f-c28fd45623fc
+		summarizeBy: sum
+		sourceColumn: Strikes_Issued_Today
+
+		annotation SummarizationSetBy = Automatic
+
+	column Strike_Count_Cumulative
+		dataType: int64
+		formatString: 0
+		lineageTag: 5b046442-b037-43e4-9ebd-3eeebd2b8445
+		summarizeBy: sum
+		sourceColumn: Strike_Count_Cumulative
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Daily_Risk = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\ApexFundPortfolio\Dataset\ApexFund_Synthetic_Dataset_v6_Corrected.xlsx"), null, true),
+				    Daily_Risk_Sheet = Source{[Item="Daily_Risk",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Daily_Risk_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Daily_Risk_ID", type text}, {"Account_ID", type text}, {"Trading_Date_Platform", type datetime}, {"Account_Phase", type text}, {"Opening_Timestamp_UTC", type datetime}, {"UTC_Offset_Hours", Int64.Type}, {"Opening_Balance", type number}, {"Opening_Equity", type number}, {"Daily_Baseline", type number}, {"DailyLossPct", Int64.Type}, {"Daily_Loss_Amount", type number}, {"Daily_Equity_Floor", type number}, {"Min_Intraday_Equity", type number}, {"Min_Intraday_Equity_Time_UTC", type datetime}, {"Max_Intraday_Equity", type number}, {"Closing_Balance", type number}, {"Closing_Equity", type number}, {"Trades_Opened", Int64.Type}, {"Trades_Closed", Int64.Type}, {"Qualifying_Trading_Day", type text}, {"Gross_Closed_PnL", type number}, {"Commissions", type number}, {"Swaps", type number}, {"Net_Closed_PnL", type number}, {"Open_Positions_EOD", Int64.Type}, {"Peak_Daily_Loss_Used", type number}, {"Peak_Daily_Loss_Utilisation_Pct", type number}, {"Max_Loss_Floor", Int64.Type}, {"Min_Overall_Loss_Buffer", type number}, {"Peak_Max_Loss_Utilisation_Pct", type number}, {"Daily_Loss_Breach", type text}, {"Max_Loss_Breach", type text}, {"Near_Breach_Flag", type text}, {"Striking_System_Applicable", type text}, {"Peak_Trade_Idea_Loss_Pct", type number}, {"Strikes_Issued_Today", Int64.Type}, {"Strike_Count_Cumulative", Int64.Type}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+

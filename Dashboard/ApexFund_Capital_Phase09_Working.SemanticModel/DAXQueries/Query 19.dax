@@ -1,0 +1,136 @@
+EVALUATE
+
+VAR NumericResults =
+    UNION(
+
+        ROW(
+            "QA_Check", "95 - Active Account Rate",
+            "Expected", DIVIDE(18,100),
+            "Actual", [Active Account Rate]
+        ),
+
+        ROW(
+            "QA_Check", "96 - Active Master Account Rate",
+            "Expected", DIVIDE(14,25),
+            "Actual", [Active Master Account Rate]
+        ),
+
+        ROW(
+            "QA_Check", "97 - News Deduction Impact Rate",
+            "Expected", DIVIDE(6867.62,323298.41),
+            "Actual", [News Deduction Impact Rate]
+        )
+    )
+
+VAR NumericQA =
+    SELECTCOLUMNS(
+        NumericResults,
+        "QA_Check", [QA_Check],
+        "Expected", FORMAT([Expected], "0.00000000"),
+        "Actual", FORMAT([Actual], "0.00000000"),
+        "QA_Status",
+            SWITCH(
+                TRUE(),
+                ISBLANK([Actual]), "REVIEW",
+                ABS([Actual] - [Expected])
+                    <= 0.000001, "PASS",
+                "FAIL"
+            )
+    )
+
+VAR TextResults =
+    UNION(
+
+        ROW(
+            "QA_Check", "98 - Dynamic Reporting Period",
+            "Expected", "01 Jan 2026 - 30 Oct 2026",
+            "Actual", [Dynamic Reporting Period]
+        ),
+
+        ROW(
+            "QA_Check", "99 - Profitability Status",
+            "Expected", "PROFITABLE",
+            "Actual", [Profitability Status]
+        ),
+
+        ROW(
+            "QA_Check", "100 - Monthly Performance Direction",
+            "Expected", "DECLINING",
+            "Actual", [Monthly Performance Direction]
+        ),
+
+        ROW(
+            "QA_Check", "101 - September Reporting Period",
+            "Expected", "01 Sep 2026 - 30 Sep 2026",
+            "Actual",
+                CALCULATE(
+                    [Dynamic Reporting Period],
+                    Dim_Date[Year] = 2026,
+                    Dim_Date[Month_Number] = 9
+                )
+        ),
+
+        ROW(
+            "QA_Check", "102 - April Performance Direction",
+            "Expected", "IMPROVING",
+            "Actual",
+                CALCULATE(
+                    [Monthly Performance Direction],
+                    Dim_Date[Year] = 2026,
+                    Dim_Date[Month_Number] = 4
+                )
+        ),
+
+        ROW(
+            "QA_Check", "103 - November Reporting Period",
+            "Expected", "No reporting data",
+            "Actual",
+                CALCULATE(
+                    [Dynamic Reporting Period],
+                    Dim_Date[Year] = 2026,
+                    Dim_Date[Month_Number] = 11
+                )
+        ),
+
+        ROW(
+            "QA_Check", "104 - November Profitability Status",
+            "Expected", "NO DATA",
+            "Actual",
+                CALCULATE(
+                    [Profitability Status],
+                    Dim_Date[Year] = 2026,
+                    Dim_Date[Month_Number] = 11
+                )
+        ),
+
+        ROW(
+            "QA_Check", "105 - January Performance Direction",
+            "Expected", "NO COMPARISON",
+            "Actual",
+                CALCULATE(
+                    [Monthly Performance Direction],
+                    Dim_Date[Year] = 2026,
+                    Dim_Date[Month_Number] = 1
+                )
+        )
+    )
+
+VAR TextQA =
+    ADDCOLUMNS(
+        TextResults,
+        "QA_Status",
+            SWITCH(
+                TRUE(),
+                ISBLANK([Actual]), "REVIEW",
+                [Actual] = [Expected], "PASS",
+                "FAIL"
+            )
+    )
+
+RETURN
+    UNION(
+        NumericQA,
+        TextQA
+    )
+
+ORDER BY VALUE(LEFT([QA_Check], FIND(" -", [QA_Check]) - 1))

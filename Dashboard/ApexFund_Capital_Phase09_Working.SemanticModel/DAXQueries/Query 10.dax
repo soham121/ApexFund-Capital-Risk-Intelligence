@@ -1,0 +1,246 @@
+DEFINE
+
+// =============================================
+// 04_RISK & DRAWDOWN
+// =============================================
+
+MEASURE '_Measures'[Near-Breach Accounts] =
+    CALCULATE(
+        [Total Accounts],
+        KEEPFILTERS(Accounts[Near_Breach_Flag] = "Y")
+    ) + 0
+
+MEASURE '_Measures'[Active Near-Breach Accounts] =
+    CALCULATE(
+        [Near-Breach Accounts],
+        KEEPFILTERS(Accounts[Account_Status] = "ACTIVE")
+    ) + 0
+
+MEASURE '_Measures'[Near-Breach Account Rate] =
+    DIVIDE(
+        [Near-Breach Accounts],
+        [Total Accounts]
+    )
+
+MEASURE '_Measures'[Active Near-Breach Rate] =
+    DIVIDE(
+        [Active Near-Breach Accounts],
+        [Active Accounts]
+    )
+
+MEASURE '_Measures'[Average Peak Daily Loss Utilisation] =
+    DIVIDE(
+        AVERAGE(
+            Accounts[Peak_Daily_Loss_Utilisation_Pct]
+        ),
+        100
+    )
+
+MEASURE '_Measures'[Average Peak Max Loss Utilisation] =
+    DIVIDE(
+        AVERAGE(
+            Accounts[Peak_Max_Loss_Utilisation_Pct]
+        ),
+        100
+    )
+
+MEASURE '_Measures'[Maximum Daily Loss Utilisation] =
+    DIVIDE(
+        MAX(
+            Accounts[Peak_Daily_Loss_Utilisation_Pct]
+        ),
+        100
+    )
+
+MEASURE '_Measures'[Maximum Max Loss Utilisation] =
+    DIVIDE(
+        MAX(
+            Accounts[Peak_Max_Loss_Utilisation_Pct]
+        ),
+        100
+    )
+
+MEASURE '_Measures'[Risk Account Days] =
+    COUNTROWS(Daily_Risk) + 0
+
+MEASURE '_Measures'[Minimum Overall Loss Buffer] =
+    MIN(Daily_Risk[Min_Overall_Loss_Buffer])
+
+MEASURE '_Measures'[Latest Observed Equity] =
+    SUMX(
+        VALUES(Accounts[Account_ID]),
+        VAR LatestSnapshot =
+            CALCULATETABLE(
+                TOPN(
+                    1,
+                    Account_Snapshots,
+                    Account_Snapshots[v5_Timestamp_UTC], DESC,
+                    Account_Snapshots[Snapshot_ID], DESC
+                )
+            )
+        RETURN
+            SUMX(
+                LatestSnapshot,
+                Account_Snapshots[v5_Equity]
+            )
+    )
+
+MEASURE '_Measures'[Latest Observed Active Equity] =
+    CALCULATE(
+        [Latest Observed Equity],
+        KEEPFILTERS(Accounts[Account_Status] = "ACTIVE")
+    )
+
+// =============================================
+// 05_BREACH & COMPLIANCE
+// =============================================
+
+MEASURE '_Measures'[Total Logged Events] =
+    COUNTROWS(Breach_Log) + 0
+
+MEASURE '_Measures'[Hard Breach Events] =
+    CALCULATE(
+        [Total Logged Events],
+        KEEPFILTERS(Breach_Log[Severity] = "HARD_BREACH")
+    ) + 0
+
+MEASURE '_Measures'[Soft Breach Events] =
+    CALCULATE(
+        [Total Logged Events],
+        KEEPFILTERS(Breach_Log[Severity] = "SOFT_BREACH")
+    ) + 0
+
+MEASURE '_Measures'[Risk Alert Events] =
+    CALCULATE(
+        [Total Logged Events],
+        KEEPFILTERS(Breach_Log[Severity] = "ALERT")
+    ) + 0
+
+MEASURE '_Measures'[Total Breach Events] =
+    [Hard Breach Events] + [Soft Breach Events]
+
+MEASURE '_Measures'[Hard Breach Event Share] =
+    DIVIDE(
+        [Hard Breach Events],
+        [Total Breach Events]
+    )
+
+MEASURE '_Measures'[Hard Breach Affected Accounts] =
+    CALCULATE(
+        DISTINCTCOUNTNOBLANK(Breach_Log[Account_ID]),
+        KEEPFILTERS(Breach_Log[Severity] = "HARD_BREACH")
+    ) + 0
+
+MEASURE '_Measures'[Recorded Strikes] =
+    SUM(Accounts[Strike_Count]) + 0
+
+MEASURE '_Measures'[Logged Strike Events] =
+    CALCULATE(
+        [Total Logged Events],
+        KEEPFILTERS(Breach_Log[Breach_Code] = "BR-S02")
+    ) + 0
+
+MEASURE '_Measures'[Master News Breach Events] =
+    CALCULATE(
+        [Total Logged Events],
+        KEEPFILTERS(Breach_Log[Breach_Code] = "BR-S01")
+    ) + 0
+
+// =============================================
+// 03_PROFITABILITY EXTENSION
+// =============================================
+
+MEASURE '_Measures'[News-Adjusted Net P&L] =
+    [Realized Net P&L] - [News Deduction]
+
+MEASURE '_Measures'[News-Adjusted Trade Expectancy] =
+    DIVIDE(
+        [News-Adjusted Net P&L],
+        [Closed Trades]
+    )
+
+MEASURE '_Measures'[Legacy Logged Profit Adjustment] =
+    SUM(Breach_Log[Profit_Adjustment])
+
+// =============================================
+// COMBINED EXECUTION OUTPUT
+// =============================================
+
+EVALUATE
+UNION(
+    ROW("Measure", "44 - Near-Breach Accounts",
+        "Actual", [Near-Breach Accounts]),
+
+    ROW("Measure", "45 - Active Near-Breach Accounts",
+        "Actual", [Active Near-Breach Accounts]),
+
+    ROW("Measure", "46 - Near-Breach Account Rate",
+        "Actual", [Near-Breach Account Rate]),
+
+    ROW("Measure", "47 - Active Near-Breach Rate",
+        "Actual", [Active Near-Breach Rate]),
+
+    ROW("Measure", "48 - Average Peak Daily Loss Utilisation",
+        "Actual", [Average Peak Daily Loss Utilisation]),
+
+    ROW("Measure", "49 - Average Peak Max Loss Utilisation",
+        "Actual", [Average Peak Max Loss Utilisation]),
+
+    ROW("Measure", "50 - Maximum Daily Loss Utilisation",
+        "Actual", [Maximum Daily Loss Utilisation]),
+
+    ROW("Measure", "51 - Maximum Max Loss Utilisation",
+        "Actual", [Maximum Max Loss Utilisation]),
+
+    ROW("Measure", "52 - Risk Account Days",
+        "Actual", [Risk Account Days]),
+
+    ROW("Measure", "53 - Minimum Overall Loss Buffer",
+        "Actual", [Minimum Overall Loss Buffer]),
+
+    ROW("Measure", "54 - Latest Observed Equity",
+        "Actual", [Latest Observed Equity]),
+
+    ROW("Measure", "55 - Latest Observed Active Equity",
+        "Actual", [Latest Observed Active Equity]),
+
+    ROW("Measure", "56 - Total Logged Events",
+        "Actual", [Total Logged Events]),
+
+    ROW("Measure", "57 - Hard Breach Events",
+        "Actual", [Hard Breach Events]),
+
+    ROW("Measure", "58 - Soft Breach Events",
+        "Actual", [Soft Breach Events]),
+
+    ROW("Measure", "59 - Risk Alert Events",
+        "Actual", [Risk Alert Events]),
+
+    ROW("Measure", "60 - Total Breach Events",
+        "Actual", [Total Breach Events]),
+
+    ROW("Measure", "61 - Hard Breach Event Share",
+        "Actual", [Hard Breach Event Share]),
+
+    ROW("Measure", "62 - Hard Breach Affected Accounts",
+        "Actual", [Hard Breach Affected Accounts]),
+
+    ROW("Measure", "63 - Recorded Strikes",
+        "Actual", [Recorded Strikes]),
+
+    ROW("Measure", "64 - Logged Strike Events",
+        "Actual", [Logged Strike Events]),
+
+    ROW("Measure", "65 - Master News Breach Events",
+        "Actual", [Master News Breach Events]),
+
+    ROW("Measure", "66 - News-Adjusted Net P&L",
+        "Actual", [News-Adjusted Net P&L]),
+
+    ROW("Measure", "67 - News-Adjusted Trade Expectancy",
+        "Actual", [News-Adjusted Trade Expectancy]),
+
+    ROW("Measure", "68 - Legacy Logged Profit Adjustment",
+        "Actual", [Legacy Logged Profit Adjustment])
+)
+ORDER BY [Measure]

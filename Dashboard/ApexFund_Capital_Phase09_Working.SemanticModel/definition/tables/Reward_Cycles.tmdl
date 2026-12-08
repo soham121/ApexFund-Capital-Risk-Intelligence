@@ -1,0 +1,304 @@
+table Reward_Cycles
+	lineageTag: b1c69ae0-3a1b-4233-a99e-053451ac97b3
+
+	column Reward_ID
+		dataType: string
+		lineageTag: 996bc9dd-eacb-4b2a-a824-cd27595ca6b3
+		summarizeBy: none
+		sourceColumn: Reward_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Account_ID
+		dataType: string
+		lineageTag: 6e8e9b92-fa4d-47ed-a3fd-bbba0fb87069
+		summarizeBy: none
+		sourceColumn: Account_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Cycle_Number
+		dataType: int64
+		formatString: 0
+		lineageTag: c3d74f86-117f-4b3a-8313-4e912ba8b208
+		summarizeBy: sum
+		sourceColumn: Cycle_Number
+
+		annotation SummarizationSetBy = Automatic
+
+	column Cycle_Type
+		dataType: string
+		lineageTag: 165c9762-299a-42cc-b1dc-4a9aac5208e3
+		summarizeBy: none
+		sourceColumn: Cycle_Type
+
+		annotation SummarizationSetBy = Automatic
+
+	column Cycle_Start
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: e5032791-480b-4668-ac6c-a989b8b2bd29
+		summarizeBy: none
+		sourceColumn: Cycle_Start
+
+		annotation SummarizationSetBy = Automatic
+
+	column Cycle_End
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 62b292dd-4a7d-464d-a9fb-85914faf1124
+		summarizeBy: none
+		sourceColumn: Cycle_End
+
+		annotation SummarizationSetBy = Automatic
+
+	column Earliest_Request_Date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 7e957548-0be6-4250-bfca-30a3a40dca38
+		summarizeBy: none
+		sourceColumn: Earliest_Request_Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column Reward_Due_Date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: f194957d-ebc7-4ee4-9b5b-b3ed470ee69e
+		summarizeBy: none
+		sourceColumn: Reward_Due_Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column Request_Date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 7f485b9e-993d-4bed-adcd-6fdae9a8adbc
+		summarizeBy: none
+		sourceColumn: Request_Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column Master_Account_Size
+		dataType: int64
+		formatString: 0
+		lineageTag: 0efdef42-5a94-4cee-b812-008acbab996d
+		summarizeBy: sum
+		sourceColumn: Master_Account_Size
+
+		annotation SummarizationSetBy = Automatic
+
+	column Window_Start_For_Profit
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 4883e83f-4416-4288-b14e-083fcf06d8fb
+		summarizeBy: none
+		sourceColumn: Window_Start_For_Profit
+
+		annotation SummarizationSetBy = Automatic
+
+	column Closed_Net_PnL_Window
+		dataType: double
+		lineageTag: 23492300-3826-4c7f-8b32-0b7007237538
+		summarizeBy: sum
+		sourceColumn: Closed_Net_PnL_Window
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column News_Deduction_Amount
+		dataType: double
+		lineageTag: 3d14441e-606f-44b8-8e20-5fc5eb1e1169
+		summarizeBy: sum
+		sourceColumn: News_Deduction_Amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Gross_Eligible_Profit
+		dataType: double
+		lineageTag: 4cadabb1-444b-46f1-a7f2-fb1459961774
+		summarizeBy: sum
+		sourceColumn: Gross_Eligible_Profit
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Min_Reward_Threshold
+		dataType: int64
+		formatString: 0
+		lineageTag: 13b90e86-497f-4bc5-bfe0-a3a9fa794faf
+		summarizeBy: sum
+		sourceColumn: Min_Reward_Threshold
+
+		annotation SummarizationSetBy = Automatic
+
+	column Base_Split_Pct
+		dataType: int64
+		formatString: 0
+		lineageTag: 7ffbcb11-ce2e-4cf1-943e-e8a0c6aa1192
+		summarizeBy: sum
+		sourceColumn: Base_Split_Pct
+
+		annotation SummarizationSetBy = Automatic
+
+	column Strike_Count
+		dataType: int64
+		formatString: 0
+		lineageTag: 990563c5-1356-4956-88d0-d1207a3c7787
+		summarizeBy: sum
+		sourceColumn: Strike_Count
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trader_Split
+		dataType: int64
+		formatString: 0
+		lineageTag: 3312dbe5-967a-4142-8b85-b57be731749a
+		summarizeBy: sum
+		sourceColumn: Trader_Split
+
+		annotation SummarizationSetBy = Automatic
+
+	column ConsistencyPct
+		dataType: double
+		lineageTag: b350df4c-0dc1-4ec5-a93c-b3ec1737130c
+		summarizeBy: sum
+		sourceColumn: ConsistencyPct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Profitable_Days
+		dataType: int64
+		formatString: 0
+		lineageTag: 8ea59531-8c0f-48d7-83d7-a435953b5e59
+		summarizeBy: sum
+		sourceColumn: Profitable_Days
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trader_Reward
+		dataType: double
+		lineageTag: c563f0ef-f39b-40d0-b44c-bcc4655d862f
+		summarizeBy: sum
+		sourceColumn: Trader_Reward
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Firm_Share
+		dataType: double
+		lineageTag: 571dbecc-8640-42ee-921f-27a8fce49cf3
+		summarizeBy: sum
+		sourceColumn: Firm_Share
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Eligibility_Result
+		dataType: string
+		lineageTag: e74eae5d-9cfe-4aab-b52c-db801b3b30b5
+		summarizeBy: none
+		sourceColumn: Eligibility_Result
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ineligibility_Reason
+		dataType: string
+		lineageTag: ea48d18c-77e2-4190-8381-14f47ae6d6c0
+		summarizeBy: none
+		sourceColumn: Ineligibility_Reason
+
+		annotation SummarizationSetBy = Automatic
+
+	column Reward_Status
+		dataType: string
+		lineageTag: e71f2a91-677b-40b9-a6f6-73ffe45bd152
+		summarizeBy: none
+		sourceColumn: Reward_Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column Policy_ID
+		dataType: string
+		lineageTag: 85353fab-c14f-47be-95b7-113579184459
+		summarizeBy: none
+		sourceColumn: Policy_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Evidence_Label
+		dataType: string
+		lineageTag: e1402bcb-d029-4850-8245-cef4dd974af3
+		summarizeBy: none
+		sourceColumn: Evidence_Label
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Window_Net_PnL
+		dataType: double
+		lineageTag: b492c24a-47b5-4f0f-9e96-25cdb125e7f5
+		summarizeBy: sum
+		sourceColumn: v5_Window_Net_PnL
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column v5_Profitable_Days
+		dataType: int64
+		formatString: 0
+		lineageTag: e264c18f-4cb6-4a5f-b456-307463e9373b
+		summarizeBy: sum
+		sourceColumn: v5_Profitable_Days
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Consistency_Pct
+		dataType: double
+		lineageTag: e3357d96-19b8-40e2-952c-d53ff1d0438c
+		summarizeBy: sum
+		sourceColumn: v5_Consistency_Pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column v5_Legacy_On_Demand
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 04a63292-47a7-4a5d-ad92-2257797a94c2
+		summarizeBy: none
+		sourceColumn: v5_Legacy_On_Demand
+
+		annotation SummarizationSetBy = Automatic
+
+	column v5_Legacy_Criteria_Satisfied
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: d72ffe3e-3075-451a-a051-194849c53ad1
+		summarizeBy: none
+		sourceColumn: v5_Legacy_Criteria_Satisfied
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Reward_Cycles = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\ApexFundPortfolio\Dataset\ApexFund_Synthetic_Dataset_v6_Corrected.xlsx"), null, true),
+				    Reward_Cycles_Sheet = Source{[Item="Reward_Cycles",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Reward_Cycles_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Reward_ID", type text}, {"Account_ID", type text}, {"Cycle_Number", Int64.Type}, {"Cycle_Type", type text}, {"Cycle_Start", type datetime}, {"Cycle_End", type datetime}, {"Earliest_Request_Date", type datetime}, {"Reward_Due_Date", type datetime}, {"Request_Date", type datetime}, {"Master_Account_Size", Int64.Type}, {"Window_Start_For_Profit", type datetime}, {"Closed_Net_PnL_Window", type number}, {"News_Deduction_Amount", type number}, {"Gross_Eligible_Profit", type number}, {"Min_Reward_Threshold", Int64.Type}, {"Base_Split_Pct", Int64.Type}, {"Strike_Count", Int64.Type}, {"Trader_Split", Int64.Type}, {"ConsistencyPct", type number}, {"Profitable_Days", Int64.Type}, {"Trader_Reward", type number}, {"Firm_Share", type number}, {"Eligibility_Result", type text}, {"Ineligibility_Reason", type text}, {"Reward_Status", type text}, {"Policy_ID", type text}, {"Evidence_Label", type text}, {"v5_Window_Net_PnL", type number}, {"v5_Profitable_Days", Int64.Type}, {"v5_Consistency_Pct", type number}, {"v5_Legacy_On_Demand", type logical}, {"v5_Legacy_Criteria_Satisfied", type logical}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

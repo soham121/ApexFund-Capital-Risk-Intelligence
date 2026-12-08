@@ -1,0 +1,37 @@
+EVALUATE
+VAR Lifecycle =
+    ADDCOLUMNS(
+        Accounts,
+        "Parent_Phase",
+            VAR PID = Accounts[Parent_Account_ID]
+            RETURN
+                IF(
+                    NOT ISBLANK(PID),
+                    LOOKUPVALUE(
+                        Accounts[Phase],
+                        Accounts[Account_ID], PID
+                    )
+                ),
+        "Parent_Status",
+            VAR PID = Accounts[Parent_Account_ID]
+            RETURN
+                IF(
+                    NOT ISBLANK(PID),
+                    LOOKUPVALUE(
+                        Accounts[Account_Status],
+                        Accounts[Account_ID], PID
+                    )
+                )
+    )
+RETURN
+    SELECTCOLUMNS(
+        Lifecycle,
+        "Account_ID", Accounts[Account_ID],
+        "Trader_ID", Accounts[Trader_ID],
+        "Phase", Accounts[Phase],
+        "Status", Accounts[Account_Status],
+        "Parent_ID", Accounts[Parent_Account_ID],
+        "Parent_Phase", [Parent_Phase],
+        "Parent_Status", [Parent_Status]
+    )
+ORDER BY [Account_ID]

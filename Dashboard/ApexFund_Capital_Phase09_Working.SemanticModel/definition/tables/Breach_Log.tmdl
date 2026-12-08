@@ -1,0 +1,223 @@
+table Breach_Log
+	lineageTag: 9f8fe30a-d055-48f4-a5fb-609a456836ce
+
+	column Breach_ID
+		dataType: string
+		lineageTag: 3e1a2381-7c3a-4c20-95ac-aa579a05c07e
+		summarizeBy: none
+		sourceColumn: Breach_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Account_ID
+		dataType: string
+		lineageTag: 39ad8156-697e-4235-8539-e865983760bd
+		summarizeBy: none
+		sourceColumn: Account_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Breach_Code
+		dataType: string
+		lineageTag: 459248c0-e0ec-4e0d-9b55-46612cb86b24
+		summarizeBy: none
+		sourceColumn: Breach_Code
+
+		annotation SummarizationSetBy = Automatic
+
+	column Breach_Name
+		dataType: string
+		lineageTag: 1e914651-b46d-48b5-b998-eefb266ef905
+		summarizeBy: none
+		sourceColumn: Breach_Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Severity
+		dataType: string
+		lineageTag: e1479f9f-91b5-450a-86d4-fef20a36ab98
+		summarizeBy: none
+		sourceColumn: Severity
+
+		annotation SummarizationSetBy = Automatic
+
+	column Account_Phase
+		dataType: string
+		lineageTag: c4b33c42-3616-4e9c-8c44-8e2f6fc8f0da
+		summarizeBy: none
+		sourceColumn: Account_Phase
+
+		annotation SummarizationSetBy = Automatic
+
+	column DailyLossPct
+		dataType: int64
+		formatString: 0
+		lineageTag: 650c7b5b-5992-4d23-9c0c-6d591821523c
+		summarizeBy: sum
+		sourceColumn: DailyLossPct
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trigger_Value
+		dataType: double
+		lineageTag: 46a82720-e317-4b83-8deb-11c6bc36134a
+		summarizeBy: sum
+		sourceColumn: Trigger_Value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Threshold_Value
+		dataType: double
+		lineageTag: ecaff681-2f7e-42a7-8e06-b783f3f34a99
+		summarizeBy: sum
+		sourceColumn: Threshold_Value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Value_Unit
+		dataType: string
+		lineageTag: 289dd364-85c1-4f44-968b-457d5204c94d
+		summarizeBy: none
+		sourceColumn: Value_Unit
+
+		annotation SummarizationSetBy = Automatic
+
+	column Event_Time_UTC
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: f3fe02d1-d5e3-4d19-86af-6e31f22a8e78
+		summarizeBy: none
+		sourceColumn: Event_Time_UTC
+
+		annotation SummarizationSetBy = Automatic
+
+	column Event_Time_Platform
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 8fb96184-5cbd-4577-a64c-c04ef7428176
+		summarizeBy: none
+		sourceColumn: Event_Time_Platform
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trading_Date_Platform
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 4bbdebc9-1746-4a1d-861c-149a9d27ddca
+		summarizeBy: none
+		sourceColumn: Trading_Date_Platform
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Profit_Adjustment
+		dataType: double
+		lineageTag: e88c468c-6202-45c0-acfe-055df6c2bb74
+		summarizeBy: sum
+		sourceColumn: Profit_Adjustment
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Review_Status
+		dataType: string
+		lineageTag: a7b60f50-7ca0-43d8-9829-69888cfdc7d5
+		summarizeBy: none
+		sourceColumn: Review_Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column Strike_Number
+		dataType: int64
+		formatString: 0
+		lineageTag: cd63c857-f58c-42c0-b507-93136ebcb014
+		summarizeBy: sum
+		sourceColumn: Strike_Number
+
+		annotation SummarizationSetBy = Automatic
+
+	column Snapshot_ID
+		dataType: string
+		lineageTag: 0f891ba1-8a20-4ae8-ae30-0b6e17bbdaa9
+		summarizeBy: none
+		sourceColumn: Snapshot_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trade_ID
+		dataType: string
+		lineageTag: 9c9bd7c0-621f-4112-83f5-668d8b46304a
+		summarizeBy: none
+		sourceColumn: Trade_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trade_Idea_ID
+		dataType: string
+		lineageTag: aefee7a9-1409-4ed9-9e88-980c06576e30
+		summarizeBy: none
+		sourceColumn: Trade_Idea_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Event_ID
+		dataType: string
+		lineageTag: d647679c-2aee-4867-9c1c-0389181f79ef
+		summarizeBy: none
+		sourceColumn: Event_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Policy_ID
+		dataType: string
+		lineageTag: bd71b8f8-b20f-43d1-a962-3566f964b809
+		summarizeBy: none
+		sourceColumn: Policy_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Evidence_Label
+		dataType: string
+		lineageTag: 59f8c177-377a-485e-a09b-f37b2e528c5e
+		summarizeBy: none
+		sourceColumn: Evidence_Label
+
+		annotation SummarizationSetBy = Automatic
+
+	column Account_Status_After
+		dataType: string
+		lineageTag: 311ab928-24cd-4ec2-88df-639e713e56cf
+		summarizeBy: none
+		sourceColumn: Account_Status_After
+
+		annotation SummarizationSetBy = Automatic
+
+	column Notes
+		dataType: string
+		lineageTag: 21c7c177-dd6e-4030-a8be-67c1be18fe02
+		summarizeBy: none
+		sourceColumn: Notes
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Breach_Log = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\ApexFundPortfolio\Dataset\ApexFund_Synthetic_Dataset_v6_Corrected.xlsx"), null, true),
+				    Breach_Log_Sheet = Source{[Item="Breach_Log",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Breach_Log_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Breach_ID", type text}, {"Account_ID", type text}, {"Breach_Code", type text}, {"Breach_Name", type text}, {"Severity", type text}, {"Account_Phase", type text}, {"DailyLossPct", Int64.Type}, {"Trigger_Value", type number}, {"Threshold_Value", type number}, {"Value_Unit", type text}, {"Event_Time_UTC", type datetime}, {"Event_Time_Platform", type datetime}, {"Trading_Date_Platform", type date}, {"Profit_Adjustment", type number}, {"Review_Status", type text}, {"Strike_Number", Int64.Type}, {"Snapshot_ID", type text}, {"Trade_ID", type text}, {"Trade_Idea_ID", type text}, {"Event_ID", type text}, {"Policy_ID", type text}, {"Evidence_Label", type text}, {"Account_Status_After", type text}, {"Notes", type text}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+

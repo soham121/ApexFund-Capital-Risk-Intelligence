@@ -1,0 +1,221 @@
+table Dim_Date
+	lineageTag: e3a9d6df-33d7-453e-980e-671e1fd22c1a
+	dataCategory: Time
+
+	column Date
+		isKey
+		formatString: General Date
+		lineageTag: d8eeaf88-696c-4ca4-b664-27199bf78d88
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Date]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Date_Key
+		formatString: 0
+		lineageTag: e74ce905-7781-4760-b72a-e62ac05f0bdb
+		summarizeBy: count
+		isNameInferred
+		sourceColumn: [Date_Key]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		formatString: 0
+		lineageTag: b6acb0e8-68a2-4961-8e36-43f91c0874c7
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Year]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quarter
+		lineageTag: 7fad71d6-92e9-4dcb-897f-06f344dffd34
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Quarter]
+		sortByColumn: Quarter_Number
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quarter_Number
+		formatString: 0
+		lineageTag: afb6c75f-0bbd-4eae-9518-cac83f308f43
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Quarter_Number]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month_Number
+		formatString: 0
+		lineageTag: 6dae1334-94eb-41e7-b9d3-9998011ec0a4
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Month_Number]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month_Name
+		lineageTag: 81e467dd-3b94-4420-ba03-11acc5eaf332
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month_Name]
+		sortByColumn: Month_Number
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month_Short
+		lineageTag: e666e617-d939-4a5c-bf86-cbcfe6bd4ed0
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month_Short]
+		sortByColumn: Month_Number
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year_Month
+		lineageTag: 4de87855-5f8d-488c-bfc0-1f75e3fded85
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Year_Month]
+		sortByColumn: Year_Month_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year_Month_Sort
+		formatString: 0
+		lineageTag: 6cc04881-e11b-4a8c-afa5-845a388047f7
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Year_Month_Sort]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Week_Number
+		formatString: 0
+		lineageTag: 18aedd79-bea6-43fc-baf1-ec21ff76ab85
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Week_Number]
+
+		annotation SummarizationSetBy = Automatic
+
+	column ISO_Week_Year
+		formatString: 0
+		lineageTag: 6eace135-90be-4184-b365-f69c68693ec2
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [ISO_Week_Year]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Day
+		formatString: 0
+		lineageTag: 37b70541-f805-4c97-9a4e-4bfc390d9373
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Day]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Day_Name
+		lineageTag: ef55bd7a-2ab6-4839-ab45-1ee859b55c76
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Day_Name]
+		sortByColumn: Day_Of_Week
+
+		annotation SummarizationSetBy = Automatic
+
+	column Day_Of_Week
+		formatString: 0
+		lineageTag: 443013dc-d7e3-45bb-b5c1-3e29c115cfad
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Day_Of_Week]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Is_Weekend
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 3a8bf4ee-8617-4106-b9fd-c35aa3ea6c49
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Is_Weekend]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Dim_Date = calculated
+		mode: import
+		source =
+				
+				VAR AllDates =
+				    UNION(
+				        SELECTCOLUMNS(
+				            Accounts,
+				            "D", Accounts[Account_Created_Date]
+				        ),
+				        SELECTCOLUMNS(
+				            Accounts,
+				            "D", Accounts[Data_Cutoff_Date]
+				        ),
+				        SELECTCOLUMNS(
+				            Trades,
+				            "D", Trades[v5_Close_Day]
+				        ),
+				        SELECTCOLUMNS(
+				            Account_Snapshots,
+				            "D", Account_Snapshots[Trading_Date_Platform]
+				        ),
+				        SELECTCOLUMNS(
+				            Daily_Risk,
+				            "D", Daily_Risk[Trading_Date_Platform]
+				        ),
+				        SELECTCOLUMNS(
+				            Breach_Log,
+				            "D", Breach_Log[Trading_Date_Platform]
+				        ),
+				        SELECTCOLUMNS(
+				            Reward_Cycles,
+				            "D", Reward_Cycles[Cycle_Start]
+				        ),
+				        SELECTCOLUMNS(
+				            Reward_Cycles,
+				            "D", Reward_Cycles[Cycle_End]
+				        ),
+				        SELECTCOLUMNS(
+				            Reward_Cycles,
+				            "D", Reward_Cycles[Reward_Due_Date]
+				        )
+				    )
+				VAR ValidDates =
+				    FILTER(AllDates, NOT ISBLANK([D]))
+				VAR StartDate =
+				    DATE(YEAR(MINX(ValidDates, [D])), 1, 1)
+				VAR EndDate =
+				    DATE(YEAR(MAXX(ValidDates, [D])), 12, 31)
+				RETURN
+				    ADDCOLUMNS(
+				        CALENDAR(StartDate, EndDate),
+				        "Date_Key", YEAR([Date]) * 10000
+				            + MONTH([Date]) * 100 + DAY([Date]),
+				        "Year", YEAR([Date]),
+				        "Quarter", "Q" & QUARTER([Date]),
+				        "Quarter_Number", QUARTER([Date]),
+				        "Month_Number", MONTH([Date]),
+				        "Month_Name", FORMAT([Date], "MMMM"),
+				        "Month_Short", FORMAT([Date], "MMM"),
+				        "Year_Month", FORMAT([Date], "yyyy-MM"),
+				        "Year_Month_Sort", YEAR([Date]) * 100 + MONTH([Date]),
+				        "Week_Number", WEEKNUM([Date], 21),
+				        "ISO_Week_Year", YEAR([Date] - WEEKDAY([Date], 2) + 4),
+				        "Day", DAY([Date]),
+				        "Day_Name", FORMAT([Date], "dddd"),
+				        "Day_Of_Week", WEEKDAY([Date], 2),
+				        "Is_Weekend", WEEKDAY([Date], 2) >= 6
+				    )
+
+	annotation PBI_Id = 58199764d41840b7aa984c47dd89ee26
+

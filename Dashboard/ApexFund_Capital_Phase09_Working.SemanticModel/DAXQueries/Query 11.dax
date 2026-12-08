@@ -1,0 +1,247 @@
+EVALUATE
+
+VAR ExpectedAvgDaily =
+    DIVIDE(
+        AVERAGE(Accounts[Peak_Daily_Loss_Utilisation_Pct]),
+        100
+    )
+
+VAR ExpectedAvgMax =
+    DIVIDE(
+        AVERAGE(Accounts[Peak_Max_Loss_Utilisation_Pct]),
+        100
+    )
+
+VAR ExpectedMinBuffer =
+    MIN(Daily_Risk[Min_Overall_Loss_Buffer])
+
+VAR LatestSnapshots =
+    GENERATE(
+        FILTER(
+            VALUES(Account_Snapshots[Account_ID]),
+            NOT ISBLANK(Account_Snapshots[Account_ID])
+        ),
+        VAR CurrentAccount =
+            Account_Snapshots[Account_ID]
+        VAR LastRow =
+            TOPN(
+                1,
+                FILTER(
+                    ALL(Account_Snapshots),
+                    Account_Snapshots[Account_ID] = CurrentAccount
+                ),
+                Account_Snapshots[v5_Timestamp_UTC], DESC,
+                Account_Snapshots[Snapshot_ID], DESC
+            )
+        RETURN
+            SELECTCOLUMNS(
+                LastRow,
+                "QA_Equity", Account_Snapshots[v5_Equity]
+            )
+    )
+
+VAR ExpectedEquity =
+    SUMX(LatestSnapshots, [QA_Equity])
+
+VAR ActiveIDs =
+    SELECTCOLUMNS(
+        FILTER(
+            Accounts,
+            Accounts[Account_Status] = "ACTIVE"
+        ),
+        "Active_ID", Accounts[Account_ID]
+    )
+
+VAR ExpectedActiveEquity =
+    SUMX(
+        FILTER(
+            LatestSnapshots,
+            Account_Snapshots[Account_ID] IN ActiveIDs
+        ),
+        [QA_Equity]
+    )
+
+VAR ExpectedHardAccounts =
+    COUNTROWS(
+        SUMMARIZE(
+            FILTER(
+                Breach_Log,
+                Breach_Log[Severity] = "HARD_BREACH"
+                    && NOT ISBLANK(Breach_Log[Account_ID])
+            ),
+            Breach_Log[Account_ID]
+        )
+    )
+
+VAR QAResults =
+    UNION(
+
+        ROW(
+            "QA_Check", "44 - Near-Breach Accounts",
+            "Expected", 19,
+            "Actual", [Near-Breach Accounts]
+        ),
+
+        ROW(
+            "QA_Check", "45 - Active Near-Breach Accounts",
+            "Expected", 4,
+            "Actual", [Active Near-Breach Accounts]
+        ),
+
+        ROW(
+            "QA_Check", "46 - Near-Breach Account Rate",
+            "Expected", DIVIDE(19,100),
+            "Actual", [Near-Breach Account Rate]
+        ),
+
+        ROW(
+            "QA_Check", "47 - Active Near-Breach Rate",
+            "Expected", DIVIDE(4,18),
+            "Actual", [Active Near-Breach Rate]
+        ),
+
+        ROW(
+            "QA_Check", "48 - Average Peak Daily Loss Utilisation",
+            "Expected", ExpectedAvgDaily,
+            "Actual", [Average Peak Daily Loss Utilisation]
+        ),
+
+        ROW(
+            "QA_Check", "49 - Average Peak Max Loss Utilisation",
+            "Expected", ExpectedAvgMax,
+            "Actual", [Average Peak Max Loss Utilisation]
+        ),
+
+        ROW(
+            "QA_Check", "50 - Maximum Daily Loss Utilisation",
+            "Expected", 1.4726,
+            "Actual", [Maximum Daily Loss Utilisation]
+        ),
+
+        ROW(
+            "QA_Check", "51 - Maximum Max Loss Utilisation",
+            "Expected", 1.0128,
+            "Actual", [Maximum Max Loss Utilisation]
+        ),
+
+        ROW(
+            "QA_Check", "52 - Risk Account Days",
+            "Expected", 5025,
+            "Actual", [Risk Account Days]
+        ),
+
+        ROW(
+            "QA_Check", "53 - Minimum Overall Loss Buffer",
+            "Expected", ExpectedMinBuffer,
+            "Actual", [Minimum Overall Loss Buffer]
+        ),
+
+        ROW(
+            "QA_Check", "54 - Latest Observed Equity",
+            "Expected", ExpectedEquity,
+            "Actual", [Latest Observed Equity]
+        ),
+
+        ROW(
+            "QA_Check", "55 - Latest Observed Active Equity",
+            "Expected", ExpectedActiveEquity,
+            "Actual", [Latest Observed Active Equity]
+        ),
+
+        ROW(
+            "QA_Check", "56 - Total Logged Events",
+            "Expected", 997,
+            "Actual", [Total Logged Events]
+        ),
+
+        ROW(
+            "QA_Check", "57 - Hard Breach Events",
+            "Expected", 18,
+            "Actual", [Hard Breach Events]
+        ),
+
+        ROW(
+            "QA_Check", "58 - Soft Breach Events",
+            "Expected", 848,
+            "Actual", [Soft Breach Events]
+        ),
+
+        ROW(
+            "QA_Check", "59 - Risk Alert Events",
+            "Expected", 131,
+            "Actual", [Risk Alert Events]
+        ),
+
+        ROW(
+            "QA_Check", "60 - Total Breach Events",
+            "Expected", 866,
+            "Actual", [Total Breach Events]
+        ),
+
+        ROW(
+            "QA_Check", "61 - Hard Breach Event Share",
+            "Expected", DIVIDE(18,866),
+            "Actual", [Hard Breach Event Share]
+        ),
+
+        ROW(
+            "QA_Check", "62 - Hard Breach Affected Accounts",
+            "Expected", ExpectedHardAccounts,
+            "Actual", [Hard Breach Affected Accounts]
+        ),
+
+        ROW(
+            "QA_Check", "63 - Recorded Strikes",
+            "Expected", 23,
+            "Actual", [Recorded Strikes]
+        ),
+
+        ROW(
+            "QA_Check", "64 - Logged Strike Events",
+            "Expected", 23,
+            "Actual", [Logged Strike Events]
+        ),
+
+        ROW(
+            "QA_Check", "65 - Master News Breach Events",
+            "Expected", 751,
+            "Actual", [Master News Breach Events]
+        ),
+
+        ROW(
+            "QA_Check", "66 - News-Adjusted Net P&L",
+            "Expected", 316430.79,
+            "Actual", [News-Adjusted Net P&L]
+        ),
+
+        ROW(
+            "QA_Check", "67 - News-Adjusted Trade Expectancy",
+            "Expected", DIVIDE(316430.79,20647),
+            "Actual", [News-Adjusted Trade Expectancy]
+        ),
+
+        ROW(
+            "QA_Check", "68 - Legacy Logged Profit Adjustment",
+            "Expected", -47596.65,
+            "Actual", [Legacy Logged Profit Adjustment]
+        )
+    )
+
+RETURN
+    ADDCOLUMNS(
+        QAResults,
+
+        "Difference",
+            ROUND([Actual] - [Expected], 8),
+
+        "QA_Status",
+            SWITCH(
+                TRUE(),
+                ISBLANK([Actual])
+                    || ISBLANK([Expected]), "REVIEW",
+                ABS([Actual] - [Expected]) <= 0.000001, "PASS",
+                "FAIL"
+            )
+    )
+
+ORDER BY [QA_Check]

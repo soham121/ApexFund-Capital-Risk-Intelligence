@@ -1,0 +1,220 @@
+DEFINE
+
+MEASURE '_Measures'[Reporting As Of Date] =
+    VAR CutoffDate =
+        CALCULATE(
+            MAX(Accounts[Data_Cutoff_Date]),
+            REMOVEFILTERS()
+        )
+    VAR SelectedEnd =
+        MAX(Dim_Date[Date])
+    VAR SelectedStart =
+        MIN(Dim_Date[Date])
+    RETURN
+        IF(
+            NOT ISBLANK(CutoffDate)
+                && SelectedStart <= CutoffDate,
+            MIN(SelectedEnd, CutoffDate)
+        )
+
+MEASURE '_Measures'[Net P&L MTD] =
+    VAR EndDate = [Reporting As Of Date]
+    VAR StartDate =
+        DATE(YEAR(EndDate), MONTH(EndDate), 1)
+    RETURN
+        IF(
+            NOT ISBLANK(EndDate),
+            CALCULATE(
+                [Realized Net P&L],
+                FILTER(
+                    ALL(Dim_Date),
+                    Dim_Date[Date] >= StartDate
+                        && Dim_Date[Date] <= EndDate
+                )
+            )
+        )
+
+MEASURE '_Measures'[Net P&L QTD] =
+    VAR EndDate = [Reporting As Of Date]
+    VAR StartDate =
+        DATE(
+            YEAR(EndDate),
+            INT((MONTH(EndDate) - 1) / 3) * 3 + 1,
+            1
+        )
+    RETURN
+        IF(
+            NOT ISBLANK(EndDate),
+            CALCULATE(
+                [Realized Net P&L],
+                FILTER(
+                    ALL(Dim_Date),
+                    Dim_Date[Date] >= StartDate
+                        && Dim_Date[Date] <= EndDate
+                )
+            )
+        )
+
+MEASURE '_Measures'[Net P&L YTD] =
+    VAR EndDate = [Reporting As Of Date]
+    VAR StartDate =
+        DATE(YEAR(EndDate), 1, 1)
+    RETURN
+        IF(
+            NOT ISBLANK(EndDate),
+            CALCULATE(
+                [Realized Net P&L],
+                FILTER(
+                    ALL(Dim_Date),
+                    Dim_Date[Date] >= StartDate
+                        && Dim_Date[Date] <= EndDate
+                )
+            )
+        )
+
+MEASURE '_Measures'[Net P&L Previous Month] =
+    VAR EndDate = [Reporting As Of Date]
+    VAR PreviousEnd = EOMONTH(EndDate, -1)
+    VAR PreviousStart = EOMONTH(EndDate, -2) + 1
+    RETURN
+        IF(
+            NOT ISBLANK(EndDate),
+            CALCULATE(
+                [Realized Net P&L],
+                FILTER(
+                    ALL(Dim_Date),
+                    Dim_Date[Date] >= PreviousStart
+                        && Dim_Date[Date] <= PreviousEnd
+                )
+            )
+        )
+
+MEASURE '_Measures'[Net P&L MoM Change] =
+    VAR CurrentPnL = [Net P&L MTD]
+    VAR PreviousPnL = [Net P&L Previous Month]
+    RETURN
+        IF(
+            NOT ISBLANK(CurrentPnL)
+                && NOT ISBLANK(PreviousPnL),
+            DIVIDE(
+                CurrentPnL - PreviousPnL,
+                ABS(PreviousPnL)
+            )
+        )
+
+MEASURE '_Measures'[Net P&L Rolling 30 Days] =
+    VAR EndDate = [Reporting As Of Date]
+    VAR StartDate = EndDate - 29
+    RETURN
+        IF(
+            NOT ISBLANK(EndDate),
+            CALCULATE(
+                [Realized Net P&L],
+                FILTER(
+                    ALL(Dim_Date),
+                    Dim_Date[Date] >= StartDate
+                        && Dim_Date[Date] <= EndDate
+                )
+            )
+        )
+
+MEASURE '_Measures'[Closed Trades MTD] =
+    VAR EndDate = [Reporting As Of Date]
+    VAR StartDate =
+        DATE(YEAR(EndDate), MONTH(EndDate), 1)
+    RETURN
+        IF(
+            NOT ISBLANK(EndDate),
+            CALCULATE(
+                [Closed Trades],
+                FILTER(
+                    ALL(Dim_Date),
+                    Dim_Date[Date] >= StartDate
+                        && Dim_Date[Date] <= EndDate
+                )
+            )
+        )
+
+MEASURE '_Measures'[Win Rate MTD] =
+    VAR EndDate = [Reporting As Of Date]
+    VAR StartDate =
+        DATE(YEAR(EndDate), MONTH(EndDate), 1)
+    RETURN
+        IF(
+            NOT ISBLANK(EndDate),
+            CALCULATE(
+                [Win Rate],
+                FILTER(
+                    ALL(Dim_Date),
+                    Dim_Date[Date] >= StartDate
+                        && Dim_Date[Date] <= EndDate
+                )
+            )
+        )
+
+MEASURE '_Measures'[Requested Trader Reward MTD] =
+    VAR EndDate = [Reporting As Of Date]
+    VAR StartDate =
+        DATE(YEAR(EndDate), MONTH(EndDate), 1)
+    RETURN
+        IF(
+            NOT ISBLANK(EndDate),
+            CALCULATE(
+                [Requested Trader Reward],
+                FILTER(
+                    ALL(Dim_Date),
+                    Dim_Date[Date] >= StartDate
+                        && Dim_Date[Date] <= EndDate
+                )
+            )
+        )
+
+EVALUATE
+UNION(
+    ROW(
+        "Measure", "85 - Reporting As Of Date",
+        "Actual",
+        FORMAT([Reporting As Of Date], "dd MMM yyyy")
+    ),
+    ROW(
+        "Measure", "86 - Net P&L MTD",
+        "Actual", FORMAT([Net P&L MTD], "0.00")
+    ),
+    ROW(
+        "Measure", "87 - Net P&L QTD",
+        "Actual", FORMAT([Net P&L QTD], "0.00")
+    ),
+    ROW(
+        "Measure", "88 - Net P&L YTD",
+        "Actual", FORMAT([Net P&L YTD], "0.00")
+    ),
+    ROW(
+        "Measure", "89 - Net P&L Previous Month",
+        "Actual",
+        FORMAT([Net P&L Previous Month], "0.00")
+    ),
+    ROW(
+        "Measure", "90 - Net P&L MoM Change",
+        "Actual",
+        FORMAT([Net P&L MoM Change], "0.00%")
+    ),
+    ROW(
+        "Measure", "91 - Net P&L Rolling 30 Days",
+        "Actual",
+        FORMAT([Net P&L Rolling 30 Days], "0.00")
+    ),
+    ROW(
+        "Measure", "92 - Closed Trades MTD",
+        "Actual", FORMAT([Closed Trades MTD], "0")
+    ),
+    ROW(
+        "Measure", "93 - Win Rate MTD",
+        "Actual", FORMAT([Win Rate MTD], "0.00%")
+    ),
+    ROW(
+        "Measure", "94 - Requested Trader Reward MTD",
+        "Actual",
+        FORMAT([Requested Trader Reward MTD], "0.00")
+    )
+)
+ORDER BY [Measure]

@@ -1,0 +1,30 @@
+EVALUATE
+SUMMARIZECOLUMNS(
+    Accounts[Phase],
+    Accounts[Near_Breach_Flag],
+    Accounts[Account_Status],
+    "Account_Count",
+        DISTINCTCOUNT(Accounts[Account_ID]),
+    "Average_Daily_Loss_Utilisation",
+        AVERAGE(
+            Accounts[Peak_Daily_Loss_Utilisation_Pct]
+        ),
+    "Average_Max_Loss_Utilisation",
+        AVERAGE(
+            Accounts[Peak_Max_Loss_Utilisation_Pct]
+        ),
+    "Maximum_Daily_Loss_Utilisation",
+        MAX(
+            Accounts[Peak_Daily_Loss_Utilisation_Pct]
+        ),
+    "Maximum_Max_Loss_Utilisation",
+        MAX(
+            Accounts[Peak_Max_Loss_Utilisation_Pct]
+        ),
+    "Total_Strikes",
+        SUM(Accounts[Strike_Count])
+)
+ORDER BY
+    Accounts[Phase],
+    Accounts[Account_Status],
+    Accounts[Near_Breach_Flag]

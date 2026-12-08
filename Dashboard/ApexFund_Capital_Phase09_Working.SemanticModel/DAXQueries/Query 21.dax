@@ -1,0 +1,252 @@
+EVALUATE
+
+VAR QAResults =
+    UNION(
+
+        ROW(
+            "QA_Check", "F01 - Account Lifecycle Reconciliation",
+            "Expected", [Total Accounts],
+            "Actual",
+                [Phase 1 Accounts]
+                + [Phase 2 Accounts]
+                + [Master Accounts]
+        ),
+
+        ROW(
+            "QA_Check", "F02 - Evaluation Outcome Reconciliation",
+            "Expected", [Completed Evaluations],
+            "Actual",
+                [Passed Evaluations]
+                + [Failed Evaluations]
+        ),
+
+        ROW(
+            "QA_Check", "F03 - Evaluation Rate Reconciliation",
+            "Expected", 1,
+            "Actual",
+                [Evaluation Pass Rate]
+                + [Evaluation Failure Rate]
+        ),
+
+        ROW(
+            "QA_Check", "F04 - Trade Status Reconciliation",
+            "Expected", [Total Trades],
+            "Actual",
+                [Closed Trades] + [Open Trades]
+        ),
+
+        ROW(
+            "QA_Check", "F05 - Closed Trade Outcome Reconciliation",
+            "Expected", [Closed Trades],
+            "Actual",
+                [Winning Trades] + [Losing Trades]
+        ),
+
+        ROW(
+            "QA_Check", "F06 - Trading Profit Reconciliation",
+            "Expected", [Realized Net P&L],
+            "Actual",
+                [Gross Trading Profit]
+                - [Gross Trading Loss]
+        ),
+
+        ROW(
+            "QA_Check", "F07 - Gross to Net PnL Reconciliation",
+            "Expected", [Realized Net P&L],
+            "Actual",
+                SUM(Trades[Gross_PnL])
+                + [Total Commission]
+                + [Total Swap]
+        ),
+
+        ROW(
+            "QA_Check", "F08 - News Adjustment Reconciliation",
+            "Expected", [Realized Net P&L],
+            "Actual",
+                [News-Adjusted Net P&L]
+                + [News Deduction]
+        ),
+
+        ROW(
+            "QA_Check", "F09 - Breach Severity Reconciliation",
+            "Expected", [Total Breach Events],
+            "Actual",
+                [Hard Breach Events]
+                + [Soft Breach Events]
+        ),
+
+        ROW(
+            "QA_Check", "F10 - Logged Event Reconciliation",
+            "Expected", [Total Logged Events],
+            "Actual",
+                [Total Breach Events]
+                + [Risk Alert Events]
+        ),
+
+        ROW(
+            "QA_Check", "F11 - Strike Count Reconciliation",
+            "Expected", [Recorded Strikes],
+            "Actual", [Logged Strike Events]
+        ),
+
+        ROW(
+            "QA_Check", "F12 - Reward Eligibility Reconciliation",
+            "Expected", [Total Reward Cycles],
+            "Actual",
+                [Eligible Reward Cycles]
+                + [Ineligible Reward Cycles]
+                + [Pending Reward Cycles]
+        ),
+
+        ROW(
+            "QA_Check", "F13 - Eligible Reward Status Reconciliation",
+            "Expected", [Eligible Reward Cycles],
+            "Actual",
+                [Requested Reward Cycles]
+                + [Available Reward Cycles]
+                + [Superseded Reward Cycles]
+        ),
+
+        ROW(
+            "QA_Check", "F14 - Requested Reward Split Reconciliation",
+            "Expected", [Requested Gross Eligible Profit],
+            "Actual",
+                [Requested Trader Reward]
+                + [Requested Firm Share]
+        ),
+
+        ROW(
+            "QA_Check", "F15 - Master Phase Filter",
+            "Expected", 25,
+            "Actual",
+                CALCULATE(
+                    [Total Accounts],
+                    Accounts[Phase] = "Master"
+                )
+        ),
+
+        ROW(
+            "QA_Check", "F16 - Active Status Filter",
+            "Expected", 18,
+            "Actual",
+                CALCULATE(
+                    [Total Accounts],
+                    Accounts[Account_Status] = "ACTIVE"
+                )
+        ),
+
+        ROW(
+            "QA_Check", "F17 - Active Master Combined Filter",
+            "Expected", 14,
+            "Actual",
+                CALCULATE(
+                    [Total Accounts],
+                    Accounts[Phase] = "Master",
+                    Accounts[Account_Status] = "ACTIVE"
+                )
+        ),
+
+        ROW(
+            "QA_Check", "F18 - Weekly Requested Reward Filter",
+            "Expected", 36983.90,
+            "Actual",
+                CALCULATE(
+                    [Requested Trader Reward],
+                    Reward_Cycles[Cycle_Type] = "Weekly"
+                )
+        ),
+
+        ROW(
+            "QA_Check", "F19 - On Demand Requested Reward Filter",
+            "Expected", 26148.77,
+            "Actual",
+                CALCULATE(
+                    [Requested Trader Reward],
+                    Reward_Cycles[Cycle_Type] = "On Demand"
+                )
+        ),
+
+        ROW(
+            "QA_Check", "F20 - Bi-Weekly Requested Reward Filter",
+            "Expected", 5803.20,
+            "Actual",
+                CALCULATE(
+                    [Requested Trader Reward],
+                    Reward_Cycles[Cycle_Type] = "Bi-Weekly"
+                )
+        ),
+
+        ROW(
+            "QA_Check", "F21 - April Trading Date Filter",
+            "Expected", 61372.34,
+            "Actual",
+                CALCULATE(
+                    [Realized Net P&L],
+                    Dim_Date[Year] = 2026,
+                    Dim_Date[Month_Number] = 4
+                )
+        ),
+
+        ROW(
+            "QA_Check", "F22 - October Risk Date Filter",
+            "Expected", 116,
+            "Actual",
+                CALCULATE(
+                    [Total Breach Events],
+                    Dim_Date[Year] = 2026,
+                    Dim_Date[Month_Number] = 10
+                )
+        ),
+
+        ROW(
+            "QA_Check", "F23 - November Reward Date Filter",
+            "Expected", 15,
+            "Actual",
+                CALCULATE(
+                    [Total Reward Cycles],
+                    Dim_Date[Year] = 2026,
+                    Dim_Date[Month_Number] = 11
+                )
+        ),
+
+        ROW(
+            "QA_Check", "F24 - November Trading No Data",
+            "Expected", 1,
+            "Actual",
+                IF(
+                    ISBLANK(
+                        CALCULATE(
+                            [Realized Net P&L],
+                            Dim_Date[Year] = 2026,
+                            Dim_Date[Month_Number] = 11
+                        )
+                    ),
+                    1,
+                    0
+                )
+        ),
+
+        ROW(
+            "QA_Check", "F25 - Annual PnL Reconciliation",
+            "Expected", [Realized Net P&L],
+            "Actual", [Net P&L YTD]
+        )
+    )
+
+RETURN
+    ADDCOLUMNS(
+        QAResults,
+        "Difference",
+            ROUND([Actual] - [Expected], 8),
+        "QA_Status",
+            SWITCH(
+                TRUE(),
+                ISBLANK([Actual])
+                    || ISBLANK([Expected]), "REVIEW",
+                ABS([Actual] - [Expected])
+                    <= 0.000001, "PASS",
+                "FAIL"
+            )
+    )
+
+ORDER BY [QA_Check]

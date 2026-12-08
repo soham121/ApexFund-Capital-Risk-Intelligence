@@ -1,0 +1,176 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 639.71408073359953,
+            "y": 662.94623118793265
+          },
+          "nodeIndex": "Account_Snapshots",
+          "nodeLineageTag": "cb06317b-1e24-4174-8a7d-0e9ff08e6a4d",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 354.54439217536026,
+            "y": 307.28387924287665
+          },
+          "nodeIndex": "Accounts",
+          "nodeLineageTag": "72fe804d-e7a9-4380-a3c7-f824ef2ca5b6",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 929.55292406215381,
+            "y": 444.54823544885357
+          },
+          "nodeIndex": "Breach_Log",
+          "nodeLineageTag": "9f8fe30a-d055-48f4-a5fb-609a456836ce",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 296.6617024529138
+          },
+          "nodeIndex": "Daily_Risk",
+          "nodeLineageTag": "1a669a28-ee88-4690-9dfc-047995bf2d49",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1197.1312977529224,
+            "y": 89.536711764369329
+          },
+          "nodeIndex": "Economic_Events",
+          "nodeLineageTag": "e85b1b27-c778-4e98-8007-a980dc23639d",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 751.78895169949965,
+            "y": 87.567987169650451
+          },
+          "nodeIndex": "Policy_Versions",
+          "nodeLineageTag": "ac679796-8f4c-47b7-b7d4-d031eba7fdab",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 339.9729041107002,
+            "y": -50
+          },
+          "nodeIndex": "Reward_Cycles",
+          "nodeLineageTag": "b1c69ae0-3a1b-4233-a99e-053451ac97b3",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1419.8348382164545,
+            "y": 441.6885348111332
+          },
+          "nodeIndex": "Synthetic_News_Calendar",
+          "nodeLineageTag": "c67e1991-d2a0-4202-8df4-a0b2d0e50bfe",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 792.66058936721515,
+            "y": 1017.8209412686233
+          },
+          "nodeIndex": "Trades",
+          "nodeLineageTag": "8c0a76c2-0f23-4cd4-b910-7107d2ff06da",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 4761.834838216455,
+            "y": 533.91047063431165
+          },
+          "nodeIndex": "QA_Phase06_Consolidated_Summary",
+          "nodeLineageTag": "dacb17ee-fdeb-4524-ab35-6bc850e0aebd",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 4995.834838216455,
+            "y": 583.91047063431165
+          },
+          "nodeIndex": "Dim_Date",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 5229.834838216455,
+            "y": 583.91047063431165
+          },
+          "nodeIndex": "_Measures",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 15.80101148552108,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}
